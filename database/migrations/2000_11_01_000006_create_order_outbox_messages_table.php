@@ -22,6 +22,7 @@ return new class extends Migration
 
             $table->string('status', 20);
             $table->unsignedInteger('attempts')->default(0);
+            $table->string('claim_token', 64)->nullable();
             $table->timestampTz('claimed_at')->nullable();
             $table->timestampTz('relayed_at')->nullable();
             $table->timestampTz('next_retry_at')->nullable();

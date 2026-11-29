@@ -12,14 +12,17 @@ use AIArmada\CommerceSupport\Support\OwnerWriteGuard;
 use AIArmada\CommerceSupport\Traits\FormatsMoney;
 use AIArmada\CommerceSupport\Traits\HasOwner;
 use AIArmada\CommerceSupport\Traits\HasOwnerScopeConfig;
+use AIArmada\Orders\Contracts\OrderAccountingTotals;
 use AIArmada\Orders\Enums\PaymentStatus;
-use Carbon\CarbonImmutable;
+use AIArmada\Orders\Exceptions\PaymentIdentityConflict;
+use AIArmada\Orders\Support\UsesOrdersConnection;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\QueryException;
+use Illuminate\Database\UniqueConstraintViolationException;
 use InvalidArgumentException;
 use OwenIt\Auditing\Contracts\Auditable;
 
@@ -52,6 +55,7 @@ class OrderPayment extends Model implements Auditable
     use HasOwnerScopeConfig;
     use HasUuids;
     use LogsCommerceActivity;
+    use UsesOrdersConnection;
 
     protected static string $ownerScopeConfigKey = 'orders.owner';
 
@@ -132,39 +136,6 @@ class OrderPayment extends Model implements Auditable
         return $this->status === PaymentStatus::Refunded;
     }
 
-    public function markAsCompleted(?string $transactionId = null): self
-    {
-        $this->status = PaymentStatus::Completed;
-        $this->paid_at = CarbonImmutable::now();
-
-        if ($transactionId !== null) {
-            $this->transaction_id = $transactionId;
-        }
-
-        $this->save();
-
-        return $this;
-    }
-
-    public function markAsFailed(string $reason): self
-    {
-        $this->status = PaymentStatus::Failed;
-        $this->failure_reason = $reason;
-        $this->failed_at = CarbonImmutable::now();
-        $this->save();
-
-        return $this;
-    }
-
-    public function markAsRefunded(): self
-    {
-        $this->status = PaymentStatus::Refunded;
-        $this->refunded_at = CarbonImmutable::now();
-        $this->save();
-
-        return $this;
-    }
-
     // ─────────────────────────────────────────────────────────────
     // MONEY HELPERS
     // ─────────────────────────────────────────────────────────────
@@ -189,6 +160,10 @@ class OrderPayment extends Model implements Auditable
     protected static function booted(): void
     {
         static::saving(function (OrderPayment $payment): void {
+            if ($payment->amount < 0) {
+                throw new InvalidArgumentException('Payment amount must be non-negative.');
+            }
+
             $payment->currency = MoneyFormatter::normalizeCurrency($payment->currency);
             $payment->assertTransactionIdentityIsAvailable();
         });
@@ -201,9 +176,7 @@ class OrderPayment extends Model implements Auditable
             if (! (bool) config('orders.owner.enabled', false)) {
                 $order = Order::query()->withoutOwnerScope()->findOrFail($payment->order_id);
             } else {
-                $owner = OwnerContext::resolve();
-                $includeGlobal = (bool) config('orders.owner.include_global', false);
-                $order = OwnerWriteGuard::findOrFailForOwner(Order::class, $payment->order_id, $owner, $includeGlobal);
+                $order = OwnerWriteGuard::findOrFailForOwner(Order::class, $payment->order_id);
             }
 
             if ($order->owner_type !== null && $order->owner_id !== null) {
@@ -231,71 +204,23 @@ class OrderPayment extends Model implements Auditable
             $payment->currency = $paymentCurrency;
         });
 
-        // Keep the parent order's cached paid_total in sync for every write
-        // path (transitions, actions, and direct creates alike) using atomic
-        // increments. paid_total is cumulative: only entering Completed adds.
         static::created(function (OrderPayment $payment): void {
-            if ($payment->status !== PaymentStatus::Completed || (int) $payment->amount <= 0) {
-                return;
-            }
-
-            $order = Order::query()->withoutOwnerScope()->find($payment->order_id);
-
-            if (! $order instanceof Order
-                || MoneyFormatter::normalizeCurrency($payment->currency) !== MoneyFormatter::normalizeCurrency($order->currency)) {
-                return;
-            }
-
-            Order::query()->whereKey($payment->order_id)->increment('paid_total', (int) $payment->amount);
+            $payment->adjustPaidTotal(self::receivedAmount($payment->status, (int) $payment->amount));
         });
 
         static::updated(function (OrderPayment $payment): void {
-            $wasCompleted = self::paymentStatusWas($payment, PaymentStatus::Completed);
-            $isCompleted = $payment->status === PaymentStatus::Completed;
-            $amount = (int) $payment->amount;
-
-            $order = Order::query()->withoutOwnerScope()->find($payment->order_id);
-            $currencyMatches = $order instanceof Order
-                && MoneyFormatter::normalizeCurrency($payment->currency) === MoneyFormatter::normalizeCurrency($order->currency);
-
-            if (! $wasCompleted && $isCompleted) {
-                if ($amount > 0 && $currencyMatches) {
-                    Order::query()->whereKey($payment->order_id)->increment('paid_total', $amount);
-                }
-
+            if (! $payment->wasChanged(['status', 'amount'])) {
                 return;
             }
 
-            if (! $wasCompleted || ! $isCompleted || ! $payment->wasChanged('amount')) {
-                return;
-            }
+            $previous = self::receivedAmount($payment->getOriginal('status'), (int) $payment->getRawOriginal('amount'));
+            $current = self::receivedAmount($payment->status, (int) $payment->amount);
 
-            if (! $currencyMatches) {
-                return;
-            }
-
-            $delta = $amount - (int) $payment->getRawOriginal('amount');
-
-            if ($delta > 0) {
-                Order::query()->whereKey($payment->order_id)->increment('paid_total', $delta);
-            } elseif ($delta < 0) {
-                Order::query()->whereKey($payment->order_id)->decrement('paid_total', abs($delta));
-            }
+            $payment->adjustPaidTotal($current - $previous);
         });
 
         static::deleted(function (OrderPayment $payment): void {
-            if ($payment->status !== PaymentStatus::Completed || (int) $payment->amount <= 0) {
-                return;
-            }
-
-            $order = Order::query()->withoutOwnerScope()->find($payment->order_id);
-
-            if (! $order instanceof Order
-                || MoneyFormatter::normalizeCurrency($payment->currency) !== MoneyFormatter::normalizeCurrency($order->currency)) {
-                return;
-            }
-
-            Order::query()->whereKey($payment->order_id)->decrement('paid_total', (int) $payment->amount);
+            $payment->adjustPaidTotal(-self::receivedAmount($payment->status, (int) $payment->amount));
         });
 
         static::updating(function (OrderPayment $payment): void {
@@ -338,12 +263,33 @@ class OrderPayment extends Model implements Auditable
         });
     }
 
-    private static function paymentStatusWas(OrderPayment $payment, PaymentStatus $status): bool
+    private static function receivedAmount(mixed $status, int $amount): int
     {
-        if (! $payment->wasChanged('status')) {
-            return $payment->status === $status;
+        if ($status instanceof PaymentStatus) {
+            $status = $status->value;
         }
 
+        return in_array($status, [PaymentStatus::Completed->value, PaymentStatus::Refunded->value], true)
+            ? max(0, $amount)
+            : 0;
+    }
+
+    private function adjustPaidTotal(int $delta): void
+    {
+        if ($delta === 0) {
+            return;
+        }
+
+        $order = Order::query()->withoutOwnerScope()->find($this->order_id);
+
+        if ($order instanceof Order
+            && MoneyFormatter::normalizeCurrency($this->currency) === MoneyFormatter::normalizeCurrency($order->currency)) {
+            app(OrderAccountingTotals::class)->adjust($this->order_id, 'paid_total', $delta);
+        }
+    }
+
+    private static function paymentStatusWas(OrderPayment $payment, PaymentStatus $status): bool
+    {
         $original = $payment->getOriginal('status');
 
         return $original === $status || $original === $status->value;
@@ -365,7 +311,7 @@ class OrderPayment extends Model implements Auditable
         }
 
         if ($query->exists()) {
-            throw new InvalidArgumentException(
+            throw new PaymentIdentityConflict(
                 'A payment with this order, gateway, and transaction identity already exists.',
             );
         }
@@ -395,14 +341,12 @@ class OrderPayment extends Model implements Auditable
      */
     private function convertIdentityConflict(QueryException $e): never
     {
-        $sqlState = (string) $e->getPrevious()?->getCode();
-
         if (
-            ($sqlState === '23000' || $sqlState === '23505')
+            $e instanceof UniqueConstraintViolationException
             && $this->transaction_id !== null
             && mb_trim($this->transaction_id) !== ''
         ) {
-            throw new InvalidArgumentException(
+            throw new PaymentIdentityConflict(
                 'A payment with this order, gateway, and transaction identity already exists.',
                 previous: $e,
             );

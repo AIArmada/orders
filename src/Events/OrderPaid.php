@@ -22,6 +22,7 @@ final class OrderPaid
         public string $transactionId,
         public string $gateway,
         public int $amount,
+        public bool $settled = false,
     ) {
         $this->hydrateOrderOwnerTuple($order);
     }

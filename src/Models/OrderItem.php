@@ -12,6 +12,7 @@ use AIArmada\CommerceSupport\Traits\FormatsMoney;
 use AIArmada\CommerceSupport\Traits\HasOwner;
 use AIArmada\CommerceSupport\Traits\HasOwnerScopeConfig;
 use AIArmada\Orders\Enums\OrderItemStatus;
+use AIArmada\Orders\Support\UsesOrdersConnection;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -58,6 +59,7 @@ class OrderItem extends Model implements Auditable
     use HasOwnerScopeConfig;
     use HasUuids;
     use LogsCommerceActivity;
+    use UsesOrdersConnection;
 
     protected static string $ownerScopeConfigKey = 'orders.owner';
 
@@ -175,8 +177,16 @@ class OrderItem extends Model implements Auditable
             throw new InvalidArgumentException('Order item quantity, prices, discounts, and taxes cannot be negative.');
         }
 
+        if ($this->quantity > 0 && $this->unit_price > intdiv(PHP_INT_MAX, $this->quantity)) {
+            throw new InvalidArgumentException('Order item subtotal exceeds the supported integer range.');
+        }
+
         $subtotal = $this->quantity * $this->unit_price;
         $afterDiscount = max(0, $subtotal - $this->discount_amount);
+
+        if ($this->tax_amount > PHP_INT_MAX - $afterDiscount) {
+            throw new InvalidArgumentException('Order item total exceeds the supported integer range.');
+        }
 
         return $afterDiscount + $this->tax_amount;
     }

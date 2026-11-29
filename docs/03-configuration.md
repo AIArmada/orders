@@ -8,10 +8,11 @@ All configuration options are defined in `config/orders.php`.
 
 ## Database
 
-Configure table names and JSON column types:
+Configure table names, JSON column type, and an optional dedicated connection:
 
 ```php
 'database' => [
+    'connection' => env('ORDERS_DB_CONNECTION'),
     'json_column_type' => env('ORDERS_JSON_COLUMN_TYPE', 'jsonb'),
     'tables' => [
         'orders' => 'orders',
@@ -19,9 +20,24 @@ Configure table names and JSON column types:
         'order_payments' => 'order_payments',
         'order_refunds' => 'order_refunds',
         'order_notes' => 'order_notes',
+        'order_outbox' => 'order_outbox_messages',
     ],
 ],
 ```
+
+`connection` is `null` by default, which keeps every Orders model on the
+application default connection. When set, every Orders model and the outbox
+use that connection. Run the Orders migrations explicitly when the connection
+is not the default:
+
+```bash
+php artisan migrate --database=orders --path=vendor/aiarmada/orders/database/migrations
+```
+
+The connection name must exist in `config/database.php`. Events, Ticketing, and
+other fulfillment consumers may stay on the default connection; the fulfillment
+ordering contract in [the state machine](05-state-machine.md) covers how the
+order lock and the child write are sequenced across connections.
 
 `json_column_type` is read by every orders migration.
 
@@ -126,7 +142,7 @@ The transactional outbox recovers fulfillment events lost to a crash between com
 ],
 ```
 
-Only `OrderProcessingStarted` and `OrderFulfillmentRequired` are replayable. `OrderPaid` is never staged: invoice creation and payment confirmation emails are not idempotent.
+Only `OrderProcessingStarted` and `OrderFulfillmentRequired` are replayable. `OrderPaid` is never staged: its invoice and payment-confirmation listeners queue after commit and apply their own idempotency checks instead. `OrderPaid` includes a `settled` snapshot so a partial-payment event cannot create an invoice after a later payment settles the order, and the confirmation listener marks delivery only after a successful synchronous send.
 
 The relay and sweep ship unscheduled: the host app must schedule them (relay every minute, sweep hourly — snippet in [Usage](04-usage.md)) or staged rows never replay and crash recovery silently does nothing.
 

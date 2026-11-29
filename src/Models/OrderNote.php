@@ -9,6 +9,7 @@ use AIArmada\CommerceSupport\Support\OwnerContext;
 use AIArmada\CommerceSupport\Support\OwnerWriteGuard;
 use AIArmada\CommerceSupport\Traits\HasOwner;
 use AIArmada\CommerceSupport\Traits\HasOwnerScopeConfig;
+use AIArmada\Orders\Support\UsesOrdersConnection;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -37,6 +38,7 @@ final class OrderNote extends Model
     use HasOwnerScopeConfig;
     use HasUuids;
     use LogsCommerceActivity;
+    use UsesOrdersConnection;
 
     protected static string $ownerScopeConfigKey = 'orders.owner';
 

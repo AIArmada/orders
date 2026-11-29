@@ -6,6 +6,31 @@ title: Troubleshooting
 
 ## Common Issues
 
+### Orders tables missing after enabling `ORDERS_DB_CONNECTION`
+
+**Cause**: `orders.database.connection` points at a connection whose migrations
+have not run.
+
+**Solution**: Run the Orders migrations on that connection before serving
+requests:
+
+```bash
+php artisan migrate --database=orders
+```
+
+The outbox table lives on the same connection as the order tables.
+
+### Fulfillment fails closed inside an outer transaction
+
+**Cause**: A split fulfillment (Orders on one connection, Events or Ticketing on
+another) was dispatched while the order or child connection already had an open
+transaction. The listener cannot commit the child write without risking a later
+rollback of the order transaction.
+
+**Solution**: Dispatch `OrderFulfillmentRequired` and terminal order events
+outside an application transaction, or keep the order and child models on one
+connection for that path.
+
 ### "Order not found" when owner scoping is enabled
 
 **Cause**: The order exists but belongs to a different owner context.
@@ -44,14 +69,7 @@ if ($order->status->canTransitionTo(Processing::class)) {
 
 **Cause**: Totals weren't recalculated after modifying items.
 
-**Solution**: Always call `recalculateTotals()` after modifying items:
-
-```php
-$service = app(OrderServiceInterface::class);
-
-$service->addItem($order, [...]);
-$service->recalculateTotals($order);
-```
+**Solution**: Supply complete items and consistent minor-unit totals through the order intake contract. Do not modify settled order items directly.
 
 ### Invoice generation fails
 
@@ -128,8 +146,8 @@ actions (`RegisterOrderRefund`) pick the payment for you. A refund's
 **Cause**: The amount exceeds the money actually received on the order (or
 on the specified payment).
 
-**Solution**: `RefundAllocator::remainingForOrder()` is `paid_total` minus
-settled minus pending refunds; `RefundAllocator::remainingForPayment()` is the
+**Solution**: `Order::getRemainingRefundable()` is `paid_total` minus
+settled minus pending refunds; the Payments feature's per-payment allocation capacity is the
 payment's amount minus refunds already attributed to it, and only
 Completed/Refunded payments have capacity at all: attributing a refund to a
 payment that never received money (Pending or Failed) is rejected with

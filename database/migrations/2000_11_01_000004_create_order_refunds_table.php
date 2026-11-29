@@ -37,6 +37,8 @@ return new class extends Migration
             $table->timestampsTz();
 
             $table->index(['order_id', 'status']);
+            $table->index(['order_id', 'payment_id', 'status']);
+            $table->index(['order_id', 'allocation_key']);
         });
     }
 };
