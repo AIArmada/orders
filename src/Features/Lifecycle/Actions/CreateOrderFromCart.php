@@ -80,12 +80,11 @@ final readonly class CreateOrderFromCart
             ];
         }
 
-        $cartSubtotal = $cart->getRawSubtotal();
-        $cartDiscount = $cart->getConditionsByType('discount')->getTotalDiscount($cartSubtotal);
-        $shippingTotal = $cart->getConditionsByType('shipping')->getTotalCharges($cartSubtotal);
-        $cartTotal = $cart->getRawTotal();
-        $knownTotal = $lineSubtotal - $lineDiscount - $cartDiscount + $lineTax + $shippingTotal;
-        $cartTax = $cart->getConditionsByType('tax')->isNotEmpty() ? max(0, $cartTotal - $knownTotal) : 0;
+        $pricing = $cart->getPricingResult();
+        $cartDiscount = $pricing->discountTotal(includeAttached: false);
+        $shippingTotal = $pricing->shippingTotal();
+        $cartTotal = $pricing->total();
+        $cartTax = $pricing->taxTotal(includeAttached: false);
 
         $orderData = [
             'customer_id' => $customer->getKey(),
@@ -126,8 +125,8 @@ final readonly class CreateOrderFromCart
             }
         }
 
-        $preTax = $preTaxItem->getRawPrice() * $quantity;
-        $tax = $item->getConditions()->byType('tax')->getTotalCharges($preTax);
+        $preTax = $preTaxItem->getRawSubtotal();
+        $tax = max(0, $item->getRawSubtotal() - $preTax);
 
         return [
             'unit_price' => $unitPrice,
