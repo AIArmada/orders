@@ -93,6 +93,13 @@ final readonly class ManageOrders implements OrderAdministration
 
             $subtotal = $this->minorUnits($totals->subtotal ?? 0);
             $tax = $this->minorUnits($totals->tax_total ?? 0);
+            $shippingTax = $this->minorUnits(data_get($order->metadata, 'tax_data.shipping_additional_tax', 0));
+
+            if ($tax > PHP_INT_MAX - $shippingTax) {
+                throw new InvalidArgumentException('Order taxes exceed the supported integer range.');
+            }
+
+            $tax += $shippingTax;
             $lineDiscount = $this->minorUnits($totals->line_discount ?? 0);
             $shipping = $this->minorUnits($order->shipping_total);
             $discount = $this->minorUnits($order->discount_total);
