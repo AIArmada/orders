@@ -37,7 +37,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property string $currency
  * @property PaymentStatus $status
  * @property string|null $failure_reason
- * @property array|null $metadata
+ * @property array<string, mixed>|null $metadata
  * @property CarbonInterface|null $paid_at
  * @property CarbonInterface|null $failed_at
  * @property CarbonInterface|null $refunded_at
@@ -100,21 +100,13 @@ class OrderPayment extends Model implements Auditable
         return $scoped;
     }
 
-    // ─────────────────────────────────────────────────────────────
-    // RELATIONSHIPS
-    // ─────────────────────────────────────────────────────────────
-
     /**
-     * @return BelongsTo<Order, OrderPayment>
+     * @return BelongsTo<Order, $this>
      */
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class);
     }
-
-    // ─────────────────────────────────────────────────────────────
-    // STATUS HELPERS
-    // ─────────────────────────────────────────────────────────────
 
     public function isPending(): bool
     {
@@ -135,10 +127,6 @@ class OrderPayment extends Model implements Auditable
     {
         return $this->status === PaymentStatus::Refunded;
     }
-
-    // ─────────────────────────────────────────────────────────────
-    // MONEY HELPERS
-    // ─────────────────────────────────────────────────────────────
 
     public function getFormattedAmount(): string
     {

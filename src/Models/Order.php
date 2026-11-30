@@ -56,7 +56,7 @@ use Spatie\ModelStates\HasStates;
  * @property string $currency
  * @property string|null $notes
  * @property string|null $internal_notes
- * @property array|null $metadata
+ * @property array<string, mixed>|null $metadata
  * @property CarbonInterface|null $paid_at
  * @property CarbonInterface|null $shipped_at
  * @property CarbonInterface|null $delivered_at
@@ -152,9 +152,6 @@ class Order extends Model implements Auditable
         'currency' => 'MYR',
     ];
 
-    /**
-     * Generate a unique order number.
-     */
     public static function generateOrderNumber(): string
     {
         $config = config('orders.order_number');
@@ -192,12 +189,8 @@ class Order extends Model implements Auditable
         return $scoped;
     }
 
-    // ─────────────────────────────────────────────────────────────
-    // RELATIONSHIPS
-    // ─────────────────────────────────────────────────────────────
-
     /**
-     * @return HasMany<OrderItem, Order>
+     * @return HasMany<OrderItem, $this>
      */
     public function items(): HasMany
     {
@@ -205,7 +198,7 @@ class Order extends Model implements Auditable
     }
 
     /**
-     * @return HasMany<OrderPayment, Order>
+     * @return HasMany<OrderPayment, $this>
      */
     public function payments(): HasMany
     {
@@ -213,7 +206,7 @@ class Order extends Model implements Auditable
     }
 
     /**
-     * @return HasMany<OrderRefund, Order>
+     * @return HasMany<OrderRefund, $this>
      */
     public function refunds(): HasMany
     {
@@ -221,7 +214,7 @@ class Order extends Model implements Auditable
     }
 
     /**
-     * @return HasMany<OrderNote, Order>
+     * @return HasMany<OrderNote, $this>
      */
     public function orderNotes(): HasMany
     {
@@ -229,18 +222,12 @@ class Order extends Model implements Auditable
     }
 
     /**
-     * Polymorphic relationship to the customer (User, Customer model, etc.)
-     *
      * @return MorphTo<Model, $this>
      */
     public function customer(): MorphTo
     {
         return $this->morphTo();
     }
-
-    // ─────────────────────────────────────────────────────────────
-    // STATUS HELPERS
-    // ─────────────────────────────────────────────────────────────
 
     public function isPaid(): bool
     {
@@ -321,10 +308,6 @@ class Order extends Model implements Auditable
         }
     }
 
-    // ─────────────────────────────────────────────────────────────
-    // MONEY ACCESSORS
-    // ─────────────────────────────────────────────────────────────
-
     public function getFormattedSubtotal(): string
     {
         return $this->formatMoney($this->subtotal);
@@ -360,10 +343,6 @@ class Order extends Model implements Auditable
         return $this->formatMoney($this->grand_total);
     }
 
-    // ─────────────────────────────────────────────────────────────
-    // PAYMENT HELPERS
-    // ─────────────────────────────────────────────────────────────
-
     public function getTotalPaid(): int
     {
         return (int) $this->paid_total;
@@ -394,10 +373,6 @@ class Order extends Model implements Auditable
         return $this->getBalanceDue() === 0;
     }
 
-    // ─────────────────────────────────────────────────────────────
-    // ITEM HELPERS
-    // ─────────────────────────────────────────────────────────────
-
     public function getItemCount(): int
     {
         return $this->items()->sum('quantity');
@@ -418,8 +393,6 @@ class Order extends Model implements Auditable
     }
 
     /**
-     * Get the attributes that should be audited for compliance.
-     *
      * @return array<int, string>
      */
     public function getAuditInclude(): array
@@ -445,17 +418,10 @@ class Order extends Model implements Auditable
         ];
     }
 
-    /**
-     * Create a new factory instance for the model.
-     */
     protected static function newFactory(): OrderFactory
     {
         return OrderFactory::new();
     }
-
-    // ─────────────────────────────────────────────────────────────
-    // BOOT
-    // ─────────────────────────────────────────────────────────────
 
     protected static function booted(): void
     {
@@ -497,10 +463,6 @@ class Order extends Model implements Auditable
             }
         });
     }
-
-    // ─────────────────────────────────────────────────────────────
-    // CASTS
-    // ─────────────────────────────────────────────────────────────
 
     protected function casts(): array
     {
@@ -562,8 +524,6 @@ class Order extends Model implements Auditable
     }
 
     /**
-     * Get tags for categorizing this audit.
-     *
      * @return array<int, string>
      */
     protected function getAuditTags(): array

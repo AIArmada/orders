@@ -37,7 +37,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property RefundStatus $status
  * @property string $reason
  * @property string|null $notes
- * @property array|null $metadata
+ * @property array<string, mixed>|null $metadata
  * @property CarbonInterface|null $refunded_at
  * @property CarbonInterface|null $failed_at
  * @property CarbonInterface|null $provider_submission_started_at
@@ -92,23 +92,19 @@ final class OrderRefund extends Model implements Auditable
     }
 
     /**
-     * @param  Builder<static>  $query
-     * @return Builder<static>
+     * @param  Builder<OrderRefund>  $query
+     * @return Builder<OrderRefund>
      */
     public function scopeForOwner(Builder $query, Model | string | null $owner = OwnerContext::CURRENT, bool $includeGlobal = false): Builder
     {
-        /** @var Builder<static> $scoped */
+        /** @var Builder<OrderRefund> $scoped */
         $scoped = $this->baseScopeForOwner($query, $owner, $includeGlobal);
 
         return $scoped;
     }
 
-    // ─────────────────────────────────────────────────────────────
-    // RELATIONSHIPS
-    // ─────────────────────────────────────────────────────────────
-
     /**
-     * @return BelongsTo<Order, OrderRefund>
+     * @return BelongsTo<Order, $this>
      */
     public function order(): BelongsTo
     {
@@ -116,16 +112,12 @@ final class OrderRefund extends Model implements Auditable
     }
 
     /**
-     * @return BelongsTo<OrderPayment, OrderRefund>
+     * @return BelongsTo<OrderPayment, $this>
      */
     public function payment(): BelongsTo
     {
         return $this->belongsTo(OrderPayment::class, 'payment_id');
     }
-
-    // ─────────────────────────────────────────────────────────────
-    // STATUS HELPERS
-    // ─────────────────────────────────────────────────────────────
 
     public function isPending(): bool
     {
@@ -146,10 +138,6 @@ final class OrderRefund extends Model implements Auditable
     {
         return $this->provider_submission_started_at !== null;
     }
-
-    // ─────────────────────────────────────────────────────────────
-    // MONEY HELPERS
-    // ─────────────────────────────────────────────────────────────
 
     public function getFormattedAmount(): string
     {

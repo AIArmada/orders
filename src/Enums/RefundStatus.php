@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace AIArmada\Orders\Enums;
 
-/**
- * Refund status enum for OrderRefund.
- */
 enum RefundStatus: string
 {
     case Pending = 'pending';

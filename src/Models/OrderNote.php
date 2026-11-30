@@ -66,23 +66,19 @@ final class OrderNote extends Model
     }
 
     /**
-     * @param  Builder<static>  $query
-     * @return Builder<static>
+     * @param  Builder<OrderNote>  $query
+     * @return Builder<OrderNote>
      */
     public function scopeForOwner(Builder $query, Model | string | null $owner = OwnerContext::CURRENT, bool $includeGlobal = false): Builder
     {
-        /** @var Builder<static> $scoped */
+        /** @var Builder<OrderNote> $scoped */
         $scoped = $this->baseScopeForOwner($query, $owner, $includeGlobal);
 
         return $scoped;
     }
 
-    // ─────────────────────────────────────────────────────────────
-    // RELATIONSHIPS
-    // ─────────────────────────────────────────────────────────────
-
     /**
-     * @return BelongsTo<Order, OrderNote>
+     * @return BelongsTo<Order, $this>
      */
     public function order(): BelongsTo
     {
@@ -90,7 +86,7 @@ final class OrderNote extends Model
     }
 
     /**
-     * @return BelongsTo<Model, OrderNote>
+     * @return BelongsTo<Model, $this>
      */
     public function user(): BelongsTo
     {
@@ -100,13 +96,7 @@ final class OrderNote extends Model
         return $this->belongsTo($userModel, 'user_id');
     }
 
-    // ─────────────────────────────────────────────────────────────
-    // SCOPES
-    // ─────────────────────────────────────────────────────────────
-
     /**
-     * Scope to only internal notes.
-     *
      * @param  Builder<static>  $query
      * @return Builder<static>
      */
@@ -116,8 +106,6 @@ final class OrderNote extends Model
     }
 
     /**
-     * Scope to only customer-visible notes.
-     *
      * @param  Builder<static>  $query
      * @return Builder<static>
      */

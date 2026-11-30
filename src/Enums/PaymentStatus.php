@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace AIArmada\Orders\Enums;
 
-/**
- * Payment status enum for OrderPayment and OrderRefund.
- */
 enum PaymentStatus: string
 {
     case Pending = 'pending';

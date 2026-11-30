@@ -4,9 +4,6 @@ declare(strict_types=1);
 
 namespace AIArmada\Orders\Enums;
 
-/**
- * Item-level lifecycle status for OrderItem.
- */
 enum OrderItemStatus: string
 {
     case Active = 'active';

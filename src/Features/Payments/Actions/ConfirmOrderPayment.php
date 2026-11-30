@@ -46,7 +46,7 @@ final readonly class ConfirmOrderPayment implements OrderPaymentConfirmation
                 ->where('transaction_id', $transactionId)
                 ->first();
 
-            $this->payments->execute($order, $transactionId, $gateway, $existing?->amount ?? $order->getBalanceDue());
+            $this->payments->execute($order, $transactionId, $gateway, $existing->amount ?? $order->getBalanceDue());
         });
     }
 }
