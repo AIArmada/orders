@@ -59,7 +59,8 @@ final class PaymentConfirmed extends Transition
         return $originalOrder->getConnection()->transaction(function () use ($originalOrder): Order {
             $this->order = $this->order->newQuery()
                 ->lockForUpdate()
-                ->findOrFail($this->order->getKey());
+                ->whereKey($this->order->getKey())
+                ->firstOrFail();
             $this->assertOwnerBoundaryForMutation($this->order, __METHOD__);
 
             if (($this->expectedGrandTotal !== null && (int) $this->order->grand_total !== $this->expectedGrandTotal)

@@ -31,7 +31,7 @@ final class FreeOrderConfirmed extends Transition
         return $this->order->getConnection()->transaction(function (): Order {
             $order = $this->order->newQuery()
                 ->lockForUpdate()
-                ->findOrFail($this->order->getKey());
+                ->whereKey($this->order->getKey())->firstOrFail();
             $this->assertOwnerBoundaryForMutation($order, __METHOD__);
 
             // Money guards first: "free" means nothing owed AND nothing

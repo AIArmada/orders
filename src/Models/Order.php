@@ -375,7 +375,7 @@ class Order extends Model implements Auditable
 
     public function getItemCount(): int
     {
-        return $this->items()->sum('quantity');
+        return (int) $this->items()->sum('quantity');
     }
 
     public function getAuditThreshold(): int

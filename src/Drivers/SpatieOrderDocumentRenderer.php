@@ -7,6 +7,7 @@ namespace AIArmada\Orders\Drivers;
 use AIArmada\Orders\Runtime\OrderDocumentRenderer;
 use Illuminate\Contracts\Support\Responsable;
 use Illuminate\Support\Facades\View;
+use InvalidArgumentException;
 use Spatie\Browsershot\Browsershot;
 use Spatie\LaravelPdf\Facades\Pdf;
 use Spatie\LaravelPdf\PdfBuilder;
@@ -23,6 +24,11 @@ final readonly class SpatieOrderDocumentRenderer implements OrderDocumentRendere
 
     public function download(string $view, string $filename, array $data): Responsable | Response
     {
+        if (! View::exists($view)) {
+            throw new InvalidArgumentException("Order document view [{$view}] does not exist.");
+        }
+
+        /** @var view-string $view */
         if (! is_file(base_path('node_modules/puppeteer/package.json'))) {
             return response()->streamDownload(static function () use ($view, $data): void {
                 echo View::make($view, $data)->render();

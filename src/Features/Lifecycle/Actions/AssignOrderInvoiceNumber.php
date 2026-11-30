@@ -21,7 +21,7 @@ final readonly class AssignOrderInvoiceNumber implements OrderInvoiceNumber
         $this->assertOwnerBoundaryForMutation($order, __METHOD__);
 
         $number = $order->getConnection()->transaction(function () use ($order): string {
-            $lockedOrder = $order->newQuery()->forOwner()->lockForUpdate()->findOrFail($order->getKey());
+            $lockedOrder = $order->newQuery()->forOwner()->lockForUpdate()->whereKey($order->getKey())->firstOrFail();
             $this->assertOwnerBoundaryForMutation($lockedOrder, __METHOD__);
 
             if (is_string($lockedOrder->invoice_number) && mb_trim($lockedOrder->invoice_number) !== '') {

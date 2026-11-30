@@ -35,7 +35,7 @@ final readonly class CreateOrderInvoiceDoc
             }
 
             $docId = $order->getConnection()->transaction(function () use ($order, $transactionId, $gateway): ?string {
-                $locked = $order->newQuery()->lockForUpdate()->findOrFail($order->getKey());
+                $locked = $order->newQuery()->lockForUpdate()->whereKey($order->getKey())->firstOrFail();
                 $this->assertOwnerBoundaryForMutation($locked, 'generate order document');
 
                 if ($this->findExistingDoc($this->docService, $locked, DocType::Invoice) !== null) {

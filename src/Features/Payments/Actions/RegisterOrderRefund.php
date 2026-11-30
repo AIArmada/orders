@@ -59,7 +59,7 @@ final readonly class RegisterOrderRefund implements CancellationRefundReservatio
             // remaining refundable amount.
             $order->newQuery()
                 ->lockForUpdate()
-                ->findOrFail($order->getKey());
+                ->whereKey($order->getKey())->firstOrFail();
             $order->refresh();
             $this->assertOwnerBoundaryForMutation($order, __METHOD__);
 
@@ -228,7 +228,7 @@ final readonly class RegisterOrderRefund implements CancellationRefundReservatio
         RefundAllocationValidator::assertAmount($metadata, $amount);
 
         return $order->getConnection()->transaction(function () use ($order, $amount, $transactionId, $reason, $metadata, $payment): array {
-            $lockedOrder = $order->newQuery()->lockForUpdate()->findOrFail($order->getKey());
+            $lockedOrder = $order->newQuery()->lockForUpdate()->whereKey($order->getKey())->firstOrFail();
             $this->assertOwnerBoundaryForMutation($lockedOrder, __METHOD__);
             $metadata = $this->packageRefundMetadata($lockedOrder, $metadata);
 
@@ -324,7 +324,7 @@ final readonly class RegisterOrderRefund implements CancellationRefundReservatio
         $this->assertOwnerBoundaryForMutation($order, __METHOD__);
 
         return $order->getConnection()->transaction(function () use ($order, $reason): array {
-            $lockedOrder = $order->newQuery()->lockForUpdate()->findOrFail($order->getKey());
+            $lockedOrder = $order->newQuery()->lockForUpdate()->whereKey($order->getKey())->firstOrFail();
             $this->assertOwnerBoundaryForMutation($lockedOrder, __METHOD__);
 
             if (! $lockedOrder->status instanceof Canceled) {
@@ -435,7 +435,7 @@ final readonly class RegisterOrderRefund implements CancellationRefundReservatio
             /** @var OrderRefund|null $lockedRefund */
             $lockedRefund = $lockedOrder->refunds()
                 ->lockForUpdate()
-                ->find($refund->getKey());
+                ->whereKey($refund->getKey())->first();
 
             if (! $lockedRefund instanceof OrderRefund
                 || ! $lockedRefund->isPending()
@@ -469,7 +469,7 @@ final readonly class RegisterOrderRefund implements CancellationRefundReservatio
 
         return $order->getConnection()->transaction(function () use ($refund, $providerRefundId): bool {
             $lockedOrder = $this->lockOrderRow($refund);
-            $lockedRefund = $lockedOrder->refunds()->lockForUpdate()->findOrFail($refund->getKey());
+            $lockedRefund = $lockedOrder->refunds()->lockForUpdate()->whereKey($refund->getKey())->firstOrFail();
             $metadata = $lockedRefund->metadata ?? [];
             $existingId = $metadata['provider_refund_id'] ?? null;
 
@@ -591,7 +591,7 @@ final readonly class RegisterOrderRefund implements CancellationRefundReservatio
         if (is_array($unit)) {
             $refunds = $reserved->where('metadata->package_unit->order_item_id', $unit['order_item_id'])
                 ->where('metadata->package_unit->ordinal', $unit['ordinal']);
-            $paidUnit = new PackageUnit($order->items()->findOrFail($unit['order_item_id']), $unit['ordinal']);
+            $paidUnit = new PackageUnit($order->items()->whereKey($unit['order_item_id'])->firstOrFail(), $unit['ordinal']);
             $settled = (int) $refunds->clone()->where('status', RefundStatus::Completed)->sum('amount');
 
             if ($settled >= $paidUnit->refundAmount() || $refunds->where('status', RefundStatus::Pending)->exists()) {
@@ -627,7 +627,7 @@ final readonly class RegisterOrderRefund implements CancellationRefundReservatio
         /** @var Order $lockedOrder */
         $lockedOrder = $order->newQuery()
             ->lockForUpdate()
-            ->findOrFail($order->getKey());
+            ->whereKey($order->getKey())->firstOrFail();
 
         $this->assertOwnerBoundaryForMutation($lockedOrder, __METHOD__);
 

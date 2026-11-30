@@ -141,7 +141,7 @@ final readonly class CreateOrderFromCart
     private function allocateCartCharges(array &$items, string $currency, int $discount, int $tax): void
     {
         $currency = new Currency($currency);
-        $bases = array_map(fn (array $item): int => max(0, $item['quantity'] * $item['unit_price'] - $item['discount_amount']), $items);
+        $bases = array_map(fn (array $item): int => max(0, (int) $item['quantity'] * (int) $item['unit_price'] - (int) $item['discount_amount']), $items);
         foreach (['discount_amount' => $discount, 'tax_amount' => $tax] as $key => $amount) {
             $eligible = array_filter($bases, fn (int $base, int $index): bool => $base > 0
                 && ($key !== 'tax_amount' || ($items[$index]['metadata']['is_taxable'] ?? true)), ARRAY_FILTER_USE_BOTH);
@@ -199,11 +199,17 @@ final readonly class CreateOrderFromCart
 
     private function resolveCustomer(Model $customer): Model
     {
+        $callback = [$customer::class, 'ownerScopeConfig'];
+
         if (! method_exists($customer, 'ownerScopeConfig')) {
             return $customer;
         }
 
-        $ownerScopeConfig = call_user_func([$customer::class, 'ownerScopeConfig']);
+        if (! is_callable($callback)) {
+            throw new InvalidArgumentException('Customer ownership configuration must be callable.');
+        }
+
+        $ownerScopeConfig = $callback();
 
         if (! $ownerScopeConfig instanceof OwnerScopeConfig || ! $ownerScopeConfig->enabled) {
             return $customer;
