@@ -8,20 +8,21 @@ use AIArmada\Orders\Events\Concerns\HasOrderOwnerTuple;
 use AIArmada\Orders\Models\Order;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Foundation\Events\Dispatchable;
-use Illuminate\Queue\SerializesModels;
 
 final class OrderProcessingStarted
 {
     use Dispatchable;
     use HasOrderOwnerTuple;
     use InteractsWithSockets;
-    use SerializesModels;
+
+    public readonly string $orderId;
 
     public function __construct(
-        public Order $order,
+        Order $order,
         public string $transactionId,
         public string $gateway,
     ) {
+        $this->orderId = (string) $order->getKey();
         $this->hydrateOrderOwnerTuple($order);
     }
 }

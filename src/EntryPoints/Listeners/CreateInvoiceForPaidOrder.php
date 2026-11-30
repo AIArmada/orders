@@ -6,7 +6,7 @@ namespace AIArmada\Orders\EntryPoints\Listeners;
 
 use AIArmada\CommerceSupport\Support\OwnerContext;
 use AIArmada\Orders\Contracts\OrderDocuments;
-use AIArmada\Orders\Events\OrderPaid;
+use AIArmada\Orders\Events\OrderPaymentSideEffectsRequired;
 use AIArmada\Orders\Models\Order;
 use Illuminate\Contracts\Queue\ShouldQueueAfterCommit;
 
@@ -20,7 +20,7 @@ final class CreateInvoiceForPaidOrder implements ShouldQueueAfterCommit
         private OrderDocuments $creator,
     ) {}
 
-    public function handle(OrderPaid $event): void
+    public function handle(OrderPaymentSideEffectsRequired $event): void
     {
         if (! config('orders.integrations.docs.enabled', false)) {
             return;
@@ -33,7 +33,7 @@ final class CreateInvoiceForPaidOrder implements ShouldQueueAfterCommit
         $owner = OwnerContext::fromTypeAndIdOrFail($event->owner_type, $event->owner_id);
 
         OwnerContext::withOwner($owner, function () use ($event): void {
-            $order = Order::query()->forOwner(includeGlobal: false)->find($event->order->getKey());
+            $order = Order::query()->forOwner(includeGlobal: false)->find($event->orderId);
 
             if (! $order instanceof Order
                 || $order->owner_type !== $event->owner_type

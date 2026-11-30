@@ -21,7 +21,7 @@ final class ReleaseInventoryOnOrderCanceled implements ShouldQueueAfterCommit
         $owner = OwnerContext::fromTypeAndIdOrFail($event->owner_type, $event->owner_id);
 
         OwnerContext::withOwner($owner, static function () use ($event): void {
-            $order = Order::query()->forOwner(includeGlobal: false)->find($event->order->getKey());
+            $order = Order::query()->forOwner(includeGlobal: false)->find($event->orderId);
 
             if (! $order instanceof Order
                 || $order->owner_type !== $event->owner_type

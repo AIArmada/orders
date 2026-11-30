@@ -13,6 +13,7 @@ use AIArmada\CommerceSupport\Support\OwnerContext;
 use AIArmada\CommerceSupport\Traits\FormatsMoney;
 use AIArmada\CommerceSupport\Traits\HasOwner;
 use AIArmada\CommerceSupport\Traits\HasOwnerScopeConfig;
+use AIArmada\CommerceSupport\Traits\HasOwnerScopeKey;
 use AIArmada\Orders\Database\Factories\OrderFactory;
 use AIArmada\Orders\Runtime\OrderDeletion;
 use AIArmada\Orders\States\OrderStatus;
@@ -92,6 +93,7 @@ class Order extends Model implements Auditable
         scopeForOwner as baseScopeForOwner;
     }
     use HasOwnerScopeConfig;
+    use HasOwnerScopeKey;
     use HasStates;
     use HasUuids;
     use LogsCommerceActivity;

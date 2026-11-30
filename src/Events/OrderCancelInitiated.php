@@ -8,20 +8,21 @@ use AIArmada\Orders\Events\Concerns\HasOrderOwnerTuple;
 use AIArmada\Orders\Models\Order;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Foundation\Events\Dispatchable;
-use Illuminate\Queue\SerializesModels;
 
 final class OrderCancelInitiated
 {
     use Dispatchable;
     use HasOrderOwnerTuple;
     use InteractsWithSockets;
-    use SerializesModels;
+
+    public readonly string $orderId;
 
     public function __construct(
-        public Order $order,
+        Order $order,
         public string $reason,
         public ?string $canceledBy = null,
     ) {
+        $this->orderId = (string) $order->getKey();
         $this->hydrateOrderOwnerTuple($order);
     }
 }

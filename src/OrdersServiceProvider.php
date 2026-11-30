@@ -92,14 +92,21 @@ final class OrdersServiceProvider extends PackageServiceProvider
     {
         $dispatcher = $this->app->make(Dispatcher::class);
 
-        if (config('orders.integrations.docs.enabled', false)) {
-            if (interface_exists(DocServiceInterface::class)) {
-                $dispatcher->listen(Events\OrderPaid::class, EntryPoints\Listeners\CreateInvoiceForPaidOrder::class);
-            }
+        $docsEnabled = (bool) config('orders.integrations.docs.enabled', false) && interface_exists(DocServiceInterface::class);
+        $confirmationEnabled = (bool) config('orders.notifications.payment_confirmation.enabled', true);
+
+        if ($docsEnabled || $confirmationEnabled) {
+            $dispatcher->listen(Events\OrderPaid::class, static function (Events\OrderPaid $event) use ($dispatcher): void {
+                $dispatcher->dispatch(new Events\OrderPaymentSideEffectsRequired($event));
+            });
         }
 
-        if ((bool) config('orders.notifications.payment_confirmation.enabled', true)) {
-            $dispatcher->listen(Events\OrderPaid::class, EntryPoints\Listeners\SendPaymentConfirmation::class);
+        if ($docsEnabled) {
+            $dispatcher->listen(Events\OrderPaymentSideEffectsRequired::class, EntryPoints\Listeners\CreateInvoiceForPaidOrder::class);
+        }
+
+        if ($confirmationEnabled) {
+            $dispatcher->listen(Events\OrderPaymentSideEffectsRequired::class, EntryPoints\Listeners\SendPaymentConfirmation::class);
         }
     }
 

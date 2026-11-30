@@ -5,22 +5,16 @@ declare(strict_types=1);
 namespace AIArmada\Orders\Notifications;
 
 use AIArmada\Orders\Models\Order;
-use Illuminate\Bus\Queueable;
-use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-final class PaymentConfirmationNotification extends Notification implements ShouldQueue
+final class PaymentConfirmationNotification extends Notification
 {
-    use Queueable;
-
     public function __construct(
         private readonly Order $order,
         private readonly string $transactionId,
         private readonly string $gateway,
-    ) {
-        $this->afterCommit();
-    }
+    ) {}
 
     /**
      * @return array<int, string>

@@ -23,6 +23,7 @@ return new class extends Migration
             $table->nullableUuidMorphs('customer');
 
             $table->nullableUuidMorphs('owner');
+            $table->string('owner_scope', 64)->default('global');
 
             $table->unsignedBigInteger('subtotal')->default(0);
             $table->unsignedBigInteger('discount_total')->default(0);
@@ -56,7 +57,7 @@ return new class extends Migration
             $table->index(['status', 'created_at']);
             $table->index(['customer_type', 'customer_id', 'status']);
             $table->unique(
-                ['owner_type', 'owner_id', 'intake_source', 'intake_id'],
+                ['owner_scope', 'intake_source', 'intake_id'],
                 $table->getTable() . '_intake_non_null_unique',
             );
         });
