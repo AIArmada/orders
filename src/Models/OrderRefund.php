@@ -8,6 +8,7 @@ use AIArmada\CommerceSupport\Concerns\HasCommerceAudit;
 use AIArmada\CommerceSupport\Concerns\LogsCommerceActivity;
 use AIArmada\CommerceSupport\Support\MoneyFormatter;
 use AIArmada\CommerceSupport\Support\OwnerContext;
+use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
 use AIArmada\CommerceSupport\Support\OwnerWriteGuard;
 use AIArmada\CommerceSupport\Traits\FormatsMoney;
 use AIArmada\CommerceSupport\Traits\HasOwner;
@@ -169,7 +170,7 @@ final class OrderRefund extends Model implements Auditable
                 throw new InvalidArgumentException('order_id is required.');
             }
 
-            if (! (bool) config('orders.owner.enabled', false)) {
+            if (! OwnerScopeConfigFactory::fromConfig('orders.owner')->enabled) {
                 $order = Order::query()->withoutOwnerScope()->findOrFail($refund->order_id);
             } else {
                 $order = OwnerWriteGuard::findOrFailForOwner(Order::class, $refund->order_id);
@@ -332,7 +333,7 @@ final class OrderRefund extends Model implements Auditable
             return;
         }
 
-        if (! (bool) config('orders.owner.enabled', false)) {
+        if (! OwnerScopeConfigFactory::fromConfig('orders.owner')->enabled) {
             $payment = OrderPayment::query()->withoutOwnerScope()->findOrFail($refund->payment_id);
         } else {
             $payment = OwnerWriteGuard::findOrFailForOwner(OrderPayment::class, $refund->payment_id);

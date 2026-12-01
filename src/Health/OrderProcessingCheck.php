@@ -6,6 +6,7 @@ namespace AIArmada\Orders\Health;
 
 use AIArmada\CommerceSupport\Health\CommerceHealthCheck;
 use AIArmada\CommerceSupport\Support\OwnerContext;
+use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
 use AIArmada\Orders\Models\Order;
 use AIArmada\Orders\States\PendingPayment;
 use AIArmada\Orders\States\Processing;
@@ -67,7 +68,7 @@ final class OrderProcessingCheck extends CommerceHealthCheck
     {
         $baseQuery = Order::query();
 
-        if ((bool) config('orders.owner.enabled', false)) {
+        if (OwnerScopeConfigFactory::fromConfig('orders.owner')->enabled) {
             $owner = OwnerContext::resolve();
 
             if ($owner === null && ! OwnerContext::isExplicitGlobal()) {

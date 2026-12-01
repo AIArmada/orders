@@ -10,6 +10,7 @@ use AIArmada\Addressing\Contracts\AddressSnapshotWriter;
 use AIArmada\Addressing\Contracts\AddressWriter;
 use AIArmada\CommerceSupport\Support\MoneyFormatter;
 use AIArmada\CommerceSupport\Support\OwnerContext;
+use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
 use AIArmada\Orders\Events\OrderCreated;
 use AIArmada\Orders\Exceptions\OrderIntakeConflictException;
 use AIArmada\Orders\Models\Order;
@@ -150,7 +151,7 @@ final readonly class CreateOrder
 
     private function intakeLockKey(string $intakeSource, string $intakeId): string
     {
-        $owner = config('orders.owner.enabled', false) ? OwnerContext::resolve() : null;
+        $owner = OwnerScopeConfigFactory::fromConfig('orders.owner')->enabled ? OwnerContext::resolve() : null;
 
         $scope = $owner instanceof Model
             ? $owner->getMorphClass() . ':' . $owner->getKey()
@@ -620,7 +621,7 @@ final readonly class CreateOrder
 
     private function assertOwnerBoundaryForCreation(): void
     {
-        if (! (bool) config('orders.owner.enabled', false)) {
+        if (! OwnerScopeConfigFactory::fromConfig('orders.owner')->enabled) {
             return;
         }
 

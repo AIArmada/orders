@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AIArmada\Orders\Policies\Concerns;
 
 use AIArmada\CommerceSupport\Support\OwnerContext;
+use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
 use AIArmada\Orders\Models\Order;
 use Illuminate\Foundation\Auth\User;
 
@@ -16,7 +17,7 @@ trait HandlesOrderRelationAuthorization
             return false;
         }
 
-        if (! (bool) config('orders.owner.enabled', false)) {
+        if (! OwnerScopeConfigFactory::fromConfig('orders.owner')->enabled) {
             return true;
         }
 
@@ -30,7 +31,7 @@ trait HandlesOrderRelationAuthorization
             return true;
         }
 
-        return (bool) config('orders.owner.include_global', false) && ! $order->hasOwner();
+        return OwnerScopeConfigFactory::fromConfig('orders.owner')->includeGlobal && ! $order->hasOwner();
     }
 
     private function canCreateForOwner(User $user, string $permission): bool
@@ -39,7 +40,7 @@ trait HandlesOrderRelationAuthorization
             return false;
         }
 
-        if (! (bool) config('orders.owner.enabled', false)) {
+        if (! OwnerScopeConfigFactory::fromConfig('orders.owner')->enabled) {
             return true;
         }
 

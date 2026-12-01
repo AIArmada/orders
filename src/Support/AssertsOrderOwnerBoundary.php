@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AIArmada\Orders\Support;
 
 use AIArmada\CommerceSupport\Support\OwnerContext;
+use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
 use AIArmada\Orders\Models\Order;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
@@ -14,7 +15,7 @@ trait AssertsOrderOwnerBoundary
 {
     private function assertOwnerBoundaryForMutation(Order $order, string $operation): void
     {
-        if (! (bool) config('orders.owner.enabled', false)) {
+        if (! OwnerScopeConfigFactory::fromConfig('orders.owner')->enabled) {
             return;
         }
 
@@ -56,7 +57,7 @@ trait AssertsOrderOwnerBoundary
 
     protected function afterCommitInOwner(Order $order, Closure $callback): void
     {
-        if (! (bool) config('orders.owner.enabled', false)) {
+        if (! OwnerScopeConfigFactory::fromConfig('orders.owner')->enabled) {
             $order->getConnection()->afterCommit($callback);
 
             return;

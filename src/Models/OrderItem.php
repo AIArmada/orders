@@ -7,6 +7,7 @@ namespace AIArmada\Orders\Models;
 use AIArmada\CommerceSupport\Concerns\HasCommerceAudit;
 use AIArmada\CommerceSupport\Concerns\LogsCommerceActivity;
 use AIArmada\CommerceSupport\Support\OwnerContext;
+use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
 use AIArmada\CommerceSupport\Support\OwnerWriteGuard;
 use AIArmada\CommerceSupport\Traits\FormatsMoney;
 use AIArmada\CommerceSupport\Traits\HasOwner;
@@ -198,11 +199,11 @@ class OrderItem extends Model implements Auditable
                 throw new InvalidArgumentException('order_id is required.');
             }
 
-            if (! (bool) config('orders.owner.enabled', false)) {
+            if (! OwnerScopeConfigFactory::fromConfig('orders.owner')->enabled) {
                 $order = Order::query()->withoutOwnerScope()->findOrFail($item->order_id);
             } else {
                 $owner = OwnerContext::resolve();
-                $includeGlobal = (bool) config('orders.owner.include_global', false);
+                $includeGlobal = OwnerScopeConfigFactory::fromConfig('orders.owner')->includeGlobal;
                 $order = OwnerWriteGuard::findOrFailForOwner(Order::class, $item->order_id, $owner, $includeGlobal);
             }
 

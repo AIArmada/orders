@@ -32,9 +32,9 @@ return [
 
     /* Features */
     'owner' => [
-        'enabled' => env('ORDERS_OWNER_ENABLED', false),
-        'include_global' => env('ORDERS_OWNER_INCLUDE_GLOBAL', false),
-        'auto_assign_on_create' => env('ORDERS_OWNER_AUTO_ASSIGN_ON_CREATE', true),
+        'enabled' => env('ORDERS_OWNER_ENABLED'),
+        'include_global' => env('ORDERS_OWNER_INCLUDE_GLOBAL'),
+        'auto_assign_on_create' => env('ORDERS_OWNER_AUTO_ASSIGN_ON_CREATE'),
     ],
 
     'address_snapshots' => [

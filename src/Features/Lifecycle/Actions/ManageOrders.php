@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AIArmada\Orders\Features\Lifecycle\Actions;
 
 use AIArmada\CommerceSupport\Support\OwnerContext;
+use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
 use AIArmada\Orders\Contracts\OrderAdministration;
 use AIArmada\Orders\Models\Order;
 use AIArmada\Orders\States\Created;
@@ -22,7 +23,7 @@ final readonly class ManageOrders implements OrderAdministration
 
     public function createDraft(?string $notes = null, ?string $internalNotes = null): string
     {
-        if (config('orders.owner.enabled', false)) {
+        if (OwnerScopeConfigFactory::fromConfig('orders.owner')->enabled) {
             OwnerContext::assertResolvedOrExplicitGlobal(OwnerContext::resolve(), 'An owner context is required to create an order.');
         }
 
