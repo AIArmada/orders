@@ -34,9 +34,6 @@ final class FreeOrderConfirmed extends Transition
                 ->whereKey($this->order->getKey())->firstOrFail();
             $this->assertOwnerBoundaryForMutation($order, __METHOD__);
 
-            // Money guards first: "free" means nothing owed AND nothing
-            // paid. A zero balance alone is not enough — a fully paid
-            // order also owes nothing.
             if ((int) $order->grand_total > 0) {
                 throw new InvalidArgumentException('Only orders with no total can be confirmed as free orders.');
             }
@@ -60,8 +57,6 @@ final class FreeOrderConfirmed extends Transition
 
             $this->syncCallerOrder($order);
 
-            // Stage outbox rows in-transaction so a crash between commit and
-            // dispatch stays recoverable.
             $outboxIds = [
                 app(OrderOutboxWriter::class)->stage((string) $order->getKey(), OrderProcessingStarted::class, (string) $order->getKey(), 'free'),
                 app(OrderOutboxWriter::class)->stage((string) $order->getKey(), OrderFulfillmentRequired::class, (string) $order->getKey(), 'free'),

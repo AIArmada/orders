@@ -176,9 +176,6 @@ class OrderPayment extends Model implements Auditable
                 $payment->owner_id = null;
             }
 
-            // Order accounting is single-currency: a nonzero receipt in another
-            // currency cannot count toward the order balance. Normalize first so
-            // aliases resolve to the canonical code before comparison.
             $paymentCurrency = MoneyFormatter::normalizeCurrency($payment->currency);
             $orderCurrency = MoneyFormatter::normalizeCurrency($order->currency);
 
@@ -219,8 +216,6 @@ class OrderPayment extends Model implements Auditable
 
             $payment->currency = MoneyFormatter::normalizeCurrency($payment->currency);
 
-            // A received receipt cannot be re-denominated into another
-            // currency; its amount already counts toward the cached paid total.
             $wasReceived = self::paymentStatusWas($payment, PaymentStatus::Completed)
                 || self::paymentStatusWas($payment, PaymentStatus::Refunded);
 
@@ -228,10 +223,6 @@ class OrderPayment extends Model implements Auditable
                 throw new InvalidArgumentException('currency is immutable for a received payment.');
             }
 
-            // Resolve the parent order's accounting currency without changing
-            // ownership. If the receipt is being completed (or carries a
-            // nonzero amount) in a foreign currency, reject the write before
-            // the cached paid total is touched.
             $order = Order::query()->withoutOwnerScope()->find($payment->order_id);
 
             if ($order instanceof Order) {

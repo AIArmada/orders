@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 return [
-    /* Database */
     'database' => [
         'connection' => env('ORDERS_DB_CONNECTION'),
         'json_column_type' => env('ORDERS_JSON_COLUMN_TYPE', 'jsonb'),
@@ -17,20 +16,17 @@ return [
         ],
     ],
 
-    /* Defaults */
     'currency' => [
         'default' => 'MYR',
         'decimal_places' => 2,
     ],
 
-    /* Invoice company details */
     'company' => [
         'address' => env('ORDERS_COMPANY_ADDRESS', ''),
         'phone' => env('ORDERS_COMPANY_PHONE', ''),
         'email' => env('ORDERS_COMPANY_EMAIL', ''),
     ],
 
-    /* Features */
     'owner' => [
         'enabled' => env('ORDERS_OWNER_ENABLED'),
         'include_global' => env('ORDERS_OWNER_INCLUDE_GLOBAL'),
@@ -67,7 +63,6 @@ return [
         'retention_days' => env('ORDERS_OUTBOX_RETENTION_DAYS', 30),
     ],
 
-    /* Integrations */
     'integrations' => [
         'inventory' => [
             'enabled' => env('ORDERS_INTEGRATIONS_INVENTORY_ENABLED', true),
@@ -81,13 +76,11 @@ return [
         ],
     ],
 
-    /* Logging */
     'audit' => [
         'enabled' => env('ORDERS_AUDIT_ENABLED', true),
         'threshold' => env('ORDERS_AUDIT_THRESHOLD', 500),
     ],
 
-    /* Notifications */
     'notifications' => [
         'payment_confirmation' => [
             'enabled' => (bool) env('ORDERS_PAYMENT_CONFIRMATION_ENABLED', true),

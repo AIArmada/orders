@@ -109,8 +109,8 @@ class OrderFactory extends Factory
     {
         return $this->state(function (array $attributes) {
             $subtotal = $this->faker->numberBetween(50000, 500000);
-            $shippingTotal = 0; // Free shipping for high value
-            $discountTotal = (int) ($subtotal * 0.10); // 10% discount
+            $shippingTotal = 0;
+            $discountTotal = (int) ($subtotal * 0.10);
             $taxTotal = (int) (($subtotal - $discountTotal) * 0.06);
             $grandTotal = $subtotal + $shippingTotal + $taxTotal - $discountTotal;
 

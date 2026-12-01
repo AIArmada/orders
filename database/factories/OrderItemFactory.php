@@ -35,7 +35,7 @@ class OrderItemFactory extends Factory
             'quantity' => $quantity,
             'unit_price' => $unitPrice,
             'discount_amount' => $discountAmount,
-            'tax_rate' => 600, // 6% stored as integer (600 = 6.00%)
+            'tax_rate' => 600,
             'tax_amount' => $taxAmount,
             'subtotal' => $subtotal,
             'total' => $total,

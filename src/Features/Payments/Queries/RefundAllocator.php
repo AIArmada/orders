@@ -44,11 +44,6 @@ final class RefundAllocator
         $remaining = $order->getRemainingRefundable();
 
         if ($payment !== null) {
-            // The supplied model is an identity reference, not a trusted
-            // snapshot: a caller may hold a stale, deleted, forged, or
-            // foreign-owner instance. Resolve the authoritative row through
-            // the locked order's owner-safe relationship before using its
-            // amount, status, currency, or parentage.
             /** @var OrderPayment|null $resolved */
             $resolved = $order->payments()
                 ->whereKey($payment->getKey())

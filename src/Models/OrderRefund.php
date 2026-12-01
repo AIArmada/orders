@@ -212,9 +212,6 @@ final class OrderRefund extends Model implements Auditable
             }
         });
 
-        // Keep the parent order's cached refund totals in sync for every write
-        // path using atomic increments. Pending holds reservations, Completed
-        // holds settled refunds; Failed holds nothing.
         static::created(function (OrderRefund $refund): void {
             $column = self::refundTotalColumn($refund->status);
             $amount = (int) $refund->amount;

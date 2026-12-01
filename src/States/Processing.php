@@ -28,11 +28,11 @@ final class Processing extends OrderStatus
 
     public function canCancel(): bool
     {
-        return true; // Can still cancel before shipping
+        return true;
     }
 
     public function canRefund(): bool
     {
-        return true; // Ticket and other digital admissions may be refunded before fulfillment.
+        return true;
     }
 }

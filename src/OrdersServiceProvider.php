@@ -119,8 +119,6 @@ final class OrdersServiceProvider extends PackageServiceProvider
             $dispatcher->listen(Events\OrderCancelInitiated::class, EntryPoints\Listeners\ReleaseInventoryOnOrderCanceled::class);
         }
 
-        // Registered unconditionally: the affiliates toggle is evaluated at
-        // handle time, preserving the previous inline-call semantics.
         $dispatcher->listen(Events\OrderFulfillmentRequired::class, EntryPoints\Listeners\AttributeCommissionOnFulfillment::class);
     }
 }

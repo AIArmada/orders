@@ -42,11 +42,6 @@ final class RefundCompleted extends Transition
                 throw new RuntimeException('The refund must belong to an order.');
             }
 
-            // Lock order → refund → payment everywhere, so completion cannot
-            // interleave with allocation or failure in a way that leaves the
-            // cached totals or payment terminal state inconsistent. The initial
-            // read above identifies the immutable parent only; every decision
-            // below is made from the locked refund row.
             /** @var Order $lockedOrder */
             $lockedOrder = Order::query()
                 ->lockForUpdate()
@@ -66,8 +61,6 @@ final class RefundCompleted extends Transition
 
             $lockedRefund->setRelation('order', $lockedOrder);
 
-            // A completed replay preserves provider identity and terminal
-            // timestamp and emits no event and no accounting change.
             if ($lockedRefund->isCompleted()) {
                 return $lockedOrder;
             }
@@ -95,12 +88,8 @@ final class RefundCompleted extends Transition
 
             $lockedRefund->save();
             $lockedOrder->unsetRelation('refunds');
-            // The status-change event already moved the totals; refresh so
-            // reads and the save below use fresh totals.
             $lockedOrder->refresh();
 
-            // A payment reaches its own terminal state as soon as its whole
-            // amount is returned, independent of the order-level remainder.
             $paidTotal = $lockedOrder->getTotalPaid();
             $refundedTotal = $lockedOrder->getTotalRefunded();
 

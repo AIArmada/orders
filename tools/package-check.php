@@ -288,8 +288,6 @@ try {
             if ($layout === 'modular') {
                 $targetFeature = $featureOf($target);
 
-                // Eloquent relationship generics and configured model class-string annotations
-                // need model type imports. Resolved executable references are checked separately.
                 $isModelAnnotationImport = $isImport
                     && $targetFeature !== null
                     && str_starts_with($target, $pkgPrefix . "Features\\{$targetFeature}\\Models\\")

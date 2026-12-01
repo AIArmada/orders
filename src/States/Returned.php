@@ -28,6 +28,6 @@ final class Returned extends OrderStatus
 
     public function canRefund(): bool
     {
-        return true; // Returned items should be refunded
+        return true;
     }
 }

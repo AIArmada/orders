@@ -93,7 +93,6 @@ final class ShipmentCreated extends Transition
         $this->order->metadata = $existingMetadata;
         $this->order->shipped_at = $shippedAt;
 
-        // Mark all active items as shipped
         $this->order->items()
             ->where('status', OrderItemStatus::Active)
             ->update([
@@ -103,7 +102,6 @@ final class ShipmentCreated extends Transition
 
         $this->order->status->transitionTo(Shipped::class);
 
-        // Dispatch event
         event(new OrderShipped(
             $this->order,
             $this->carrier,

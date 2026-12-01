@@ -35,7 +35,6 @@ final class PaymentFailed extends Transition
 
             $now = CarbonImmutable::now();
 
-            // Mark the payment record as failed
             $payment = $this->order->payments()->where('status', PaymentStatus::Pending)->orderBy('created_at')->orderBy('id')->lockForUpdate()->first();
             if ($payment !== null) {
                 $payment->status = PaymentStatus::Failed;
@@ -44,7 +43,6 @@ final class PaymentFailed extends Transition
                 $payment->save();
             }
 
-            // Update order state and payment_failed timestamp
             app(OrderPaymentLifecycle::class)->markPaymentFailed((string) $this->order->getKey());
             $this->order->refresh();
 

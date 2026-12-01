@@ -42,8 +42,6 @@ final readonly class RelayOrderOutbox
 
         $counts = ['relayed' => 0, 'failed' => 0, 'dead' => 0, 'skipped' => 0, 'suppressed' => 0];
 
-        // Intentionally cross-tenant: the relay is a system operation that
-        // re-scopes per row to the row's order owner before dispatching.
         $rows = OrderOutboxMessage::query()
             ->system()
             ->where(function ($query) use ($graceCutoff, $now): void {
@@ -72,17 +70,12 @@ final readonly class RelayOrderOutbox
      */
     private function relayRow(OrderOutboxMessage $row, OutboxRelayOptions $options, CarbonImmutable $graceCutoff, CarbonImmutable $now): string
     {
-        // Fail closed: never instantiate a class that is not on the allowlist.
         if (! in_array($row->event_class, OrderOutboxMessage::REPLAYABLE_EVENTS, true)) {
             $this->markDead($row, "Event class is not replayable: {$row->event_class}.");
 
             return 'dead';
         }
 
-        // Conditional claim: exactly one relayer wins each row. The
-        // attempt counter increments atomically and is read back so a
-        // sweep requeue landing between the batch read and the claim
-        // cannot inject a stale-derived count.
         $token = (string) Str::uuid();
 
         $claimed = OrderOutboxMessage::query()

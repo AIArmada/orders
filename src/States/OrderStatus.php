@@ -71,35 +71,28 @@ abstract class OrderStatus extends State
     {
         return parent::config()
             ->default(self::resolveDefaultStateClass())
-            // Initial → Payment
             ->allowTransition(Created::class, PendingPayment::class)
             ->allowTransition(Created::class, Canceled::class)
             ->allowTransition(Created::class, Processing::class)
-            // Payment outcomes
             ->allowTransition(PendingPayment::class, Processing::class)
             ->allowTransition(PendingPayment::class, Canceled::class)
             ->allowTransition(PendingPayment::class, PaymentFailed::class)
-            // Processing flow
             ->allowTransition(Processing::class, OnHold::class)
             ->allowTransition(Processing::class, Fraud::class)
             ->allowTransition(Processing::class, Shipped::class)
             ->allowTransition(Processing::class, Completed::class)
             ->allowTransition(Processing::class, Canceled::class)
             ->allowTransition(Processing::class, Refunded::class)
-            // Hold management
             ->allowTransition(OnHold::class, Processing::class)
             ->allowTransition(OnHold::class, Canceled::class)
-            // Shipping → Delivery
             ->allowTransition(Shipped::class, Delivered::class)
             ->allowTransition(Shipped::class, Returned::class)
             ->allowTransition(Shipped::class, Refunded::class)
-            // Completion
             ->allowTransition(Delivered::class, Completed::class)
             ->allowTransition(Delivered::class, Returned::class)
             ->allowTransition(Delivered::class, Refunded::class)
             ->allowTransition(Completed::class, Refunded::class)
             ->allowTransition(Canceled::class, Refunded::class)
-            // Returns
             ->allowTransition(Returned::class, Refunded::class);
     }
 

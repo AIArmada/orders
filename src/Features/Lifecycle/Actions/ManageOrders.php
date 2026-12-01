@@ -83,9 +83,6 @@ final readonly class ManageOrders implements OrderAdministration
                 throw new LogicException('Only unpaid editable orders can recalculate totals.');
             }
 
-            // The order discount already includes line discounts. Aggregate
-            // all three values together so the breakdown is checked against
-            // the same snapshot used for the total.
             $totals = $order->items()->toBase()
                 ->selectRaw('COALESCE(SUM(quantity * unit_price), 0) AS subtotal')
                 ->selectRaw('COALESCE(SUM(tax_amount), 0) AS tax_total')

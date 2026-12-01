@@ -77,9 +77,6 @@ final class PaymentConfirmed extends Transition
                 return $this->handleExistingPayment($existingPayment, $originalOrder);
             }
 
-            // The identity lookup above wins over the lifecycle gate: a
-            // recorded identity replays even after the order left the
-            // payable states. New money is only accepted while awaiting it.
             if (! $this->order->status->canReceivePayment()) {
                 throw OrderNotAwaitingPayment::forPaymentState(class_basename($this->order->status));
             }
@@ -93,7 +90,6 @@ final class PaymentConfirmed extends Transition
             }
 
             try {
-                // Record payment
                 $this->order->getConnection()->transaction(fn (): OrderPayment => $this->order->payments()->create([
                     'transaction_id' => $this->transactionId,
                     'gateway' => $this->gateway,
@@ -104,8 +100,6 @@ final class PaymentConfirmed extends Transition
                     'metadata' => $this->metadata,
                 ]));
             } catch (PaymentIdentityConflict | UniqueConstraintViolationException $e) {
-                // Race condition: another caller inserted the same identity.
-                // Reload and validate rather than re-inserting.
                 $existingPayment = $this->order->payments()
                     ->where('gateway', $this->gateway)
                     ->where('transaction_id', $this->transactionId)
@@ -118,14 +112,8 @@ final class PaymentConfirmed extends Transition
                 return $this->handleExistingPayment($existingPayment, $originalOrder);
             }
 
-            // The created-payment event already synced paid_total; refresh so the
-            // save below cannot clobber it with stale in-memory attributes.
             $this->order->refresh();
 
-            // Partial payments leave the order awaiting payment. Only the
-            // accepted payment that clears the outstanding balance advances
-            // the lifecycle and stamps the order-level paid timestamp; the
-            // earlier payments keep their own payment timestamps.
             $isSettlingPayment = $this->order->isFullyPaid();
 
             if ($isSettlingPayment) {
@@ -135,11 +123,6 @@ final class PaymentConfirmed extends Transition
 
             $this->syncOriginalOrder($originalOrder);
 
-            // Stage outbox rows in-transaction so a crash between commit and
-            // dispatch stays recoverable. OrderPaid is not staged: invoice
-            // creation and payment emails are not replayable. Partial
-            // payments stage nothing so fulfillment effects stay tied to
-            // full settlement.
             $outboxIds = $isSettlingPayment
                 ? [
                     app(OrderOutboxWriter::class)->stage((string) $this->order->getKey(), OrderProcessingStarted::class, $this->transactionId, $this->gateway),
@@ -147,7 +130,6 @@ final class PaymentConfirmed extends Transition
                 ]
                 : [];
 
-            // Dispatch events only after the outer transaction commits
             $order = $this->order;
             $transactionId = $this->transactionId;
             $gateway = $this->gateway;

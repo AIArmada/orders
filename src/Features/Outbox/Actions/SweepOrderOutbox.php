@@ -20,8 +20,6 @@ final readonly class SweepOrderOutbox
      */
     public function execute(): array
     {
-        // Intentionally cross-tenant: the sweep is a system operation over
-        // row state, not owner data.
         $requeued = OrderOutboxMessage::query()
             ->system()
             ->stuckRelaying(

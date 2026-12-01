@@ -33,6 +33,6 @@ final class Completed extends OrderStatus
 
     public function canRefund(): bool
     {
-        return true; // Refunds still possible after completion
+        return true;
     }
 }

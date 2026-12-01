@@ -42,7 +42,6 @@ trait BuildsOrderDocs
             throw new DomainException('Paid order documents require full payment settlement.');
         }
 
-        // Preserve exact allocated taxes rather than reconstructing a rounded rate.
         $linesSubtotalMinor = (int) $order->subtotal + max(0, (int) $order->shipping_total);
 
         return new DocData(
@@ -109,9 +108,6 @@ trait BuildsOrderDocs
             ];
         }
 
-        // Order-level tax can include charges that are not stored on item rows.
-        // Allocate the remainder once to a line so subsequent document edits
-        // preserve the exact tax amount without recomputing a rate.
         $lineTax = array_sum(array_column($items, 'tax_amount_minor'));
         $remainder = $order->tax_total - $lineTax;
 

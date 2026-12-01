@@ -54,9 +54,6 @@ final readonly class RegisterOrderRefund implements CancellationRefundReservatio
         RefundAllocationValidator::assertAmount($metadata, $amount);
 
         return $order->getConnection()->transaction(function () use ($order, $amount, $transactionId, $reason, $metadata, $payment): Order {
-            // Keep the caller's model instance while locking the database row,
-            // so retries cannot create duplicate refunds or overshoot the
-            // remaining refundable amount.
             $order->newQuery()
                 ->lockForUpdate()
                 ->whereKey($order->getKey())->firstOrFail();
@@ -65,8 +62,6 @@ final readonly class RegisterOrderRefund implements CancellationRefundReservatio
 
             $metadata = $this->packageRefundMetadata($order, $metadata);
 
-            // The allocation key survives provider settlement, while the
-            // transaction ID can change. Replay the original request first.
             $existingRows = $order->refunds()->where('allocation_key', $transactionId)->get();
 
             if ($existingRows->isEmpty()) {
@@ -124,10 +119,6 @@ final readonly class RegisterOrderRefund implements CancellationRefundReservatio
         foreach ($allocations as $allocation) {
             $payment = $allocation['payment'];
 
-            // Record refund. The lifecycle timestamp is assigned directly
-            // because refund lifecycle fields are not mass assignable. The
-            // allocation key carries the caller's request identity while
-            // the transaction id is the provider refund identity.
             $refund = $order->refunds()->make([
                 'payment_id' => $payment->getKey(),
                 'gateway' => $payment->gateway,
@@ -144,13 +135,9 @@ final readonly class RegisterOrderRefund implements CancellationRefundReservatio
             $created[] = $refund;
         }
 
-        // The created-refund events have synced the totals. Refresh once
-        // after all allocations, not once per payment.
         $order->unsetRelation('refunds');
         $order->refresh();
 
-        // A payment reaches its own terminal state as soon as its whole
-        // amount is returned, independent of the order-level remainder.
         $paidTotal = $order->getTotalPaid();
         $refundedTotal = $order->getTotalRefunded();
 
@@ -171,15 +158,11 @@ final readonly class RegisterOrderRefund implements CancellationRefundReservatio
             }
         }
 
-        // The order is terminal only when the whole received amount has
-        // been returned; a never-paid order never reaches that ceiling.
         if ($paidTotal > 0 && $refundedTotal >= $paidTotal) {
             app(OrderPaymentLifecycle::class)->markRefunded((string) $order->getKey());
             $order->refresh();
         }
 
-        // One event per persisted allocation row: the recorded identity
-        // and amount are per-payment facts, not the aggregate request.
         foreach ($created as $refund) {
             $event = new OrderRefunded(
                 $order,
@@ -232,10 +215,6 @@ final readonly class RegisterOrderRefund implements CancellationRefundReservatio
             $this->assertOwnerBoundaryForMutation($lockedOrder, __METHOD__);
             $metadata = $this->packageRefundMetadata($lockedOrder, $metadata);
 
-            // The allocation key is the caller's idempotency key. Check it
-            // after locking the order so concurrent retries cannot create two
-            // reservation sets, even when the first refund makes the order
-            // unrefundable before the retry arrives.
             $existing = $lockedOrder->refunds()
                 ->where('allocation_key', $transactionId)
                 ->orderBy('created_at')
@@ -334,9 +313,6 @@ final readonly class RegisterOrderRefund implements CancellationRefundReservatio
                 ));
             }
 
-            // Only money actually received is refundable: the shared
-            // allocator never falls back to the order total, so an order that
-            // was never paid reserves nothing.
             $remaining = $lockedOrder->getRemainingRefundable();
 
             if ($remaining <= 0) {
@@ -357,8 +333,6 @@ final readonly class RegisterOrderRefund implements CancellationRefundReservatio
                     break;
                 }
 
-                // Stable per-payment identity: retries (including after a
-                // recorded failure) never reserve the same payment twice.
                 $allocationKey = sprintf('cancel:%s:%s', $lockedOrder->getKey(), $payment->getKey());
 
                 if ($existingKeys->has($allocationKey)) {
@@ -429,7 +403,6 @@ final readonly class RegisterOrderRefund implements CancellationRefundReservatio
         $this->assertOwnerBoundaryForMutation($order, __METHOD__);
 
         return $order->getConnection()->transaction(function () use ($refund): bool {
-            // Lock order → refund everywhere, like every other refund path.
             $lockedOrder = $this->lockOrderRow($refund);
 
             /** @var OrderRefund|null $lockedRefund */
@@ -503,7 +476,6 @@ final readonly class RegisterOrderRefund implements CancellationRefundReservatio
         $this->assertOwnerBoundaryForMutation($order, __METHOD__);
 
         [$failed, $changed] = $order->getConnection()->transaction(function () use ($refund, $reason): array {
-            // Lock order → refund everywhere, like every other refund path.
             $lockedOrder = $this->lockOrderRow($refund);
             $lockedOrder->unsetRelation('refunds');
 
@@ -523,13 +495,9 @@ final readonly class RegisterOrderRefund implements CancellationRefundReservatio
                 $lockedRefund->notes = $reason;
                 $lockedRefund->save();
 
-                // The status-change event already moved the totals; refresh so
-                // any later reads in this request see fresh values.
                 $lockedOrder->refresh();
             }
 
-            // Report the persisted row: the caller's instance predates the
-            // lock and would still read as pending to listeners.
             return [$lockedRefund, $changed];
         });
 

@@ -33,12 +33,6 @@ final class OrderFlaggedAsFraud extends Transition
         $this->assertOwnerBoundaryForMutation($this->order, __METHOD__);
 
         return $this->order->getConnection()->transaction(function (): Order {
-            // Locked like the sibling lifecycle transitions so flagging
-            // serializes with relay/live dispatch: either this commit
-            // (and its suppression below) wins and dispatch skips, or
-            // dispatch commits first and the flag lands after — the same
-            // order as the live path. Dispatch never runs for an order
-            // that is already flagged.
             $this->order->newQuery()
                 ->lockForUpdate()
                 ->findOrFail($this->order->getKey());
@@ -58,8 +52,6 @@ final class OrderFlaggedAsFraud extends Transition
                 'visibility' => 'internal',
             ]);
 
-            // An order under investigation must not fulfill: suppress
-            // unrelayed rows atomically with the flagging.
             app(OrderOutboxWriter::class)->suppressForOrder((string) $this->order->getKey(), 'Order flagged as fraud; fulfillment suppressed.');
 
             $order = $this->order;

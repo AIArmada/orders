@@ -70,22 +70,12 @@ final class OrderCanceled extends Transition
                 'visibility' => 'customer',
             ]);
 
-            // Refunds are driven by money actually received, not the paid_at
-            // flag: a partially paid order still needs its receipts returned,
-            // and a never-paid order must not fall back to the order total.
             if ($this->issueRefund && $this->order->getTotalPaid() > 0) {
                 app(CancellationRefundReservations::class)->reserveForCancellation((string) $this->order->getKey(), $this->reason);
 
-                // The reservation accounting moved cached totals; refresh so
-                // subscribers and later reads in this request see them.
                 $this->order->refresh();
             }
 
-            // Fulfillment staged but never relayed must not dispatch
-            // after cancel cleanup ran: suppress it atomically with the
-            // cancellation. Rows the relay already claimed are
-            // re-validated against the order lifecycle under lock before
-            // dispatch (see RelayOrderOutbox).
             app(OrderOutboxWriter::class)->suppressForOrder((string) $this->order->getKey(), 'Order cancelled; fulfillment suppressed.');
 
             $order = $this->order;

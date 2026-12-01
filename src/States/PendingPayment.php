@@ -28,7 +28,7 @@ final class PendingPayment extends OrderStatus
 
     public function canCancel(): bool
     {
-        return true; // Customer can cancel before paying
+        return true;
     }
 
     public function canReceivePayment(): bool
@@ -38,6 +38,6 @@ final class PendingPayment extends OrderStatus
 
     public function canModify(): bool
     {
-        return true; // Order can still be edited
+        return true;
     }
 }

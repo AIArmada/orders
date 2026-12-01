@@ -427,11 +427,6 @@ class Order extends Model implements Auditable
 
     protected static function booted(): void
     {
-        // The accounting currency is fixed when the order is created: receipts,
-        // refunds, item lines, and the cached totals all read it, so a later
-        // edit would silently re-denominate money that was received in the
-        // original currency. Equivalent codes are canonicalized; everything
-        // else is rejected before any write.
         static::saving(function (Order $order): void {
             if (! $order->isDirty('currency')) {
                 return;
@@ -439,9 +434,6 @@ class Order extends Model implements Auditable
 
             $normalized = MoneyFormatter::normalizeCurrency($order->currency);
 
-            // A partial select that omitted the column has no persisted code to
-            // compare against, so a currency write fails closed instead of
-            // assuming the default and relabelling the stored row.
             $persisted = $order->exists ? $order->getRawOriginal('currency') : null;
 
             if ($order->exists

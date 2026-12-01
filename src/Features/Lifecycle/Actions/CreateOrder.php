@@ -320,10 +320,6 @@ final readonly class CreateOrder
         ?string $intakeSource,
         ?string $intakeId,
     ): Order {
-        // Per-row item creates stay inside the transaction on purpose: they carry
-        // the owner-inherit guard, total calculation, and activity logging that
-        // a bulk insert would bypass. Only the final re-read moves outside so
-        // the write lock is not held for the follow-up selects.
         $orderKey = (new Order)->getConnection()->transaction(function () use ($orderData, $items, $billingAddress, $shippingAddress, $intakeSource, $intakeId): string {
             try {
                 $order = (new Order)->getConnection()->transaction(fn (): Order => Order::create([
@@ -608,10 +604,6 @@ final readonly class CreateOrder
 
     private function findExistingIntake(string $intakeSource, string $intakeId): ?Order
     {
-        // Intake deduplication stays scope-local on purpose: an owned-context
-        // retry must never match (and return) a global-scope row, and a
-        // global-context retry only matches global rows. Cross-scope matching
-        // would turn the idempotent retry into a cross-scope read oracle.
         return Order::query()
             ->forOwner(includeGlobal: false)
             ->where('intake_source', $intakeSource)

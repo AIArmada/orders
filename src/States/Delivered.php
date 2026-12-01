@@ -28,6 +28,6 @@ final class Delivered extends OrderStatus
 
     public function canRefund(): bool
     {
-        return true; // Customer can request refund after delivery
+        return true;
     }
 }

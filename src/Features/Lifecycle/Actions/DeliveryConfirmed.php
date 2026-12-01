@@ -66,7 +66,6 @@ final class DeliveryConfirmed extends Transition
             $this->order->metadata = $existingMetadata;
             $this->order->delivered_at = $deliveredAt;
 
-            // Mark all shipped items as delivered
             $this->order->items()
                 ->where('status', OrderItemStatus::Shipped)
                 ->update([
@@ -76,7 +75,6 @@ final class DeliveryConfirmed extends Transition
 
             $this->order->status->transitionTo(Delivered::class);
 
-            // Dispatch event
             event(new OrderDelivered($this->order));
 
             return $this->order;
