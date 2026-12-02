@@ -8,6 +8,7 @@ use AIArmada\Orders\Contracts\OrderNotes;
 use AIArmada\Orders\Models\Order;
 use AIArmada\Orders\Support\AssertsOrderOwnerBoundary;
 use InvalidArgumentException;
+use RuntimeException;
 
 final readonly class ManageOrderNotes implements OrderNotes
 {
@@ -20,11 +21,17 @@ final readonly class ManageOrderNotes implements OrderNotes
         return (new Order)->getConnection()->transaction(function () use ($orderId, $content, $visibility, $actorId): string {
             $order = $this->lockOrder($orderId);
 
-            return (string) $order->orderNotes()->create([
+            $note = $order->orderNotes()->make([
                 'content' => $content,
                 'visibility' => $visibility,
                 'user_id' => $actorId,
-            ])->getKey();
+            ]);
+
+            if (! $note->save()) {
+                throw new RuntimeException('Order note creation was cancelled.');
+            }
+
+            return (string) $note->getKey();
         });
     }
 
@@ -35,7 +42,9 @@ final readonly class ManageOrderNotes implements OrderNotes
         (new Order)->getConnection()->transaction(function () use ($orderId, $noteId, $content, $visibility): void {
             $order = $this->lockOrder($orderId);
             $note = $order->orderNotes()->lockForUpdate()->findOrFail($noteId);
-            $note->update(['content' => $content, 'visibility' => $visibility]);
+            if (! $note->update(['content' => $content, 'visibility' => $visibility])) {
+                throw new RuntimeException('Order note update was cancelled.');
+            }
         });
     }
 
@@ -45,7 +54,9 @@ final readonly class ManageOrderNotes implements OrderNotes
             $order = $this->lockOrder($orderId);
 
             foreach (array_unique($noteIds) as $noteId) {
-                $order->orderNotes()->lockForUpdate()->findOrFail($noteId)->delete();
+                if (! $order->orderNotes()->lockForUpdate()->findOrFail($noteId)->delete()) {
+                    throw new RuntimeException('Order note deletion was cancelled.');
+                }
             }
         });
     }
