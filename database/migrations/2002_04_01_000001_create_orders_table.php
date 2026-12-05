@@ -10,9 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        $jsonType = commerce_json_column_type('orders', 'jsonb');
-
-        Schema::create(config('orders.database.tables.orders', 'orders'), function (Blueprint $table) use ($jsonType): void {
+        Schema::create(config('orders.database.tables.orders', 'orders'), function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->string('order_number')->unique();
             $table->string('invoice_number')->nullable()->unique();
@@ -38,7 +36,7 @@ return new class extends Migration
             $table->text('notes')->nullable();
             $table->text('internal_notes')->nullable();
 
-            $table->{$jsonType}('metadata')->nullable();
+            $table->jsonb('metadata')->nullable();
 
             $table->timestampTz('paid_at')->nullable()->index();
             $table->timestampTz('shipped_at')->nullable();

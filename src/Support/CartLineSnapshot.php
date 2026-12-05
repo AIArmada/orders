@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AIArmada\Orders\Support;
 
+use AIArmada\CommerceSupport\Support\CanonicalJson;
 use AIArmada\CommerceSupport\Support\CompositeComponents;
 use JsonException;
 
@@ -217,10 +218,12 @@ final readonly class CartLineSnapshot
      */
     private function hash(array $payload): string
     {
+        $canonical = CanonicalJson::normalize($payload);
+
         try {
-            return hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR));
+            return hash('sha256', json_encode($canonical, JSON_THROW_ON_ERROR));
         } catch (JsonException) {
-            return hash('sha256', serialize($payload));
+            return hash('sha256', serialize($canonical));
         }
     }
 

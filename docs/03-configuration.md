@@ -8,12 +8,11 @@ All configuration options are defined in `config/orders.php`.
 
 ## Database
 
-Configure table names, JSON column type, and an optional dedicated connection:
+Configure table names and an optional dedicated connection:
 
 ```php
 'database' => [
     'connection' => env('ORDERS_DB_CONNECTION'),
-    'json_column_type' => env('ORDERS_JSON_COLUMN_TYPE', 'jsonb'),
     'tables' => [
         'orders' => 'orders',
         'order_items' => 'order_items',
@@ -39,7 +38,7 @@ other fulfillment consumers may stay on the default connection; the fulfillment
 ordering contract in [the state machine](05-state-machine.md) covers how the
 order lock and the child write are sequenced across connections.
 
-`json_column_type` is read by every orders migration.
+All database JSON columns use PostgreSQL JSONB.
 
 ## Currency
 
@@ -204,7 +203,6 @@ The payment confirmation notification is sent when an order transitions to paid.
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `ORDERS_JSON_COLUMN_TYPE` | `jsonb` | JSON column type (`json` or `jsonb`) |
 | `ORDERS_OWNER_ENABLED` | `false` | Enable multitenancy/owner scoping |
 | `ORDERS_OWNER_INCLUDE_GLOBAL` | `false` | Include global records in queries |
 | `ORDERS_OWNER_AUTO_ASSIGN_ON_CREATE` | `true` | Auto-assign owner on create |

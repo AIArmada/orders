@@ -10,9 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        $jsonType = commerce_json_column_type('orders', 'jsonb');
-
-        Schema::create(config('orders.database.tables.order_payments', 'order_payments'), function (Blueprint $table) use ($jsonType): void {
+        Schema::create(config('orders.database.tables.order_payments', 'order_payments'), function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignUuid('order_id');
 
@@ -25,7 +23,7 @@ return new class extends Migration
             $table->string('status', 20)->default('pending')->index();
             $table->text('failure_reason')->nullable();
 
-            $table->{$jsonType}('metadata')->nullable();
+            $table->jsonb('metadata')->nullable();
             $table->timestampTz('paid_at')->nullable();
             $table->timestampTz('failed_at')->nullable();
             $table->timestampTz('refunded_at')->nullable();
