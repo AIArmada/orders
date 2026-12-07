@@ -20,7 +20,7 @@
   "require": {
     "aiarmada/addressing": "self.version",
     "aiarmada/commerce-support": "self.version",
-    "spatie/browsershot": "^5.4.2",
+    "spatie/browsershot": "^5.5.2",
     "spatie/laravel-pdf": "^2.14.0",
     "php": "^8.5"
   },
@@ -47,7 +47,7 @@
     "aiarmada/shipping": "Optional integration"
   },
   "require-dev": {
-    "nikic/php-parser": "^5"
+    "nikic/php-parser": "^5.10.0"
   },
   "scripts": {
     "arch:boundaries": "@php tools/package-check.php",
