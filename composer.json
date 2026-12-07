@@ -22,7 +22,7 @@
     "aiarmada/commerce-support": "self.version",
     "spatie/browsershot": "^5.5.2",
     "spatie/laravel-pdf": "^2.14.0",
-    "php": "^8.5"
+    "php": "^8.6"
   },
   "autoload": {
     "psr-4": {
