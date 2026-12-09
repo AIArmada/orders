@@ -27,7 +27,7 @@ After-commit dispatch must restore the order owner. Each outbox claim writes a c
 From the commerce monorepo root:
 
 ```sh
-composer --working-dir=packages/orders arch:check
+vendor/bin/dune architecture
 ./vendor/bin/pint --test packages/orders
 ./vendor/bin/pest tests/src/Orders
 ```
