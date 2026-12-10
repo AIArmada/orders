@@ -14,19 +14,16 @@ use AIArmada\Orders\Features\Payments\Actions\OrderRefundOperations;
 use AIArmada\Orders\Features\Payments\Actions\RegisterOrderRefund;
 use AIArmada\Orders\Features\Payments\Actions\RemoveOrderPaymentRecords;
 use AIArmada\Orders\Features\Payments\Api\PaymentConfirmationDelivery;
-use AIArmada\Orders\Platform\FeatureModule as FeatureModuleContract;
-use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Support\ServiceProvider;
 
-final class FeatureModule implements FeatureModuleContract
+final class FeatureServiceProvider extends ServiceProvider
 {
-    public function register(Application $app): void
+    public function register(): void
     {
-        $app->bind(CancellationRefundReservations::class, RegisterOrderRefund::class);
-        $app->bind(OrderRefunds::class, OrderRefundOperations::class);
-        $app->bind(OrderPaymentConfirmation::class, ConfirmOrderPayment::class);
-        $app->bind(OrderPaymentRetention::class, RemoveOrderPaymentRecords::class);
-        $app->bind(PaymentConfirmationDelivery::class, DeliverPaymentConfirmation::class);
+        $this->app->bind(CancellationRefundReservations::class, RegisterOrderRefund::class);
+        $this->app->bind(OrderRefunds::class, OrderRefundOperations::class);
+        $this->app->bind(OrderPaymentConfirmation::class, ConfirmOrderPayment::class);
+        $this->app->bind(OrderPaymentRetention::class, RemoveOrderPaymentRecords::class);
+        $this->app->bind(PaymentConfirmationDelivery::class, DeliverPaymentConfirmation::class);
     }
-
-    public function boot(Application $app): void {}
 }

@@ -23,25 +23,22 @@ use AIArmada\Orders\Features\Lifecycle\Actions\ManageOrders;
 use AIArmada\Orders\Features\Lifecycle\Actions\MergeOrderMetadata;
 use AIArmada\Orders\Features\Lifecycle\Actions\OrderFulfillmentOperations;
 use AIArmada\Orders\Features\Lifecycle\Actions\OrderIntake;
-use AIArmada\Orders\Platform\FeatureModule as FeatureModuleContract;
 use AIArmada\Orders\Runtime\OrderDeletion;
-use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Support\ServiceProvider;
 
-final class FeatureModule implements FeatureModuleContract
+final class FeatureServiceProvider extends ServiceProvider
 {
-    public function register(Application $app): void
+    public function register(): void
     {
-        $app->bind(OrderAccountingTotals::class, AdjustOrderAccountingTotals::class);
-        $app->bind(OrderPaymentLifecycle::class, ApplyOrderPaymentLifecycle::class);
-        $app->bind(OrderInvoiceNumber::class, AssignOrderInvoiceNumber::class);
-        $app->bind(OrderNotes::class, ManageOrderNotes::class);
-        $app->bind(OrderAdministration::class, ManageOrders::class);
-        $app->bind(OrderDeletion::class, DeleteOrder::class);
-        $app->bind(OrderFulfillment::class, OrderFulfillmentOperations::class);
-        $app->bind(OrderItemFulfillmentMarker::class, ManageItemFulfillmentMarker::class);
-        $app->bind(OrderMetadataWriter::class, MergeOrderMetadata::class);
-        $app->bind(OrderServiceInterface::class, OrderIntake::class);
+        $this->app->bind(OrderAccountingTotals::class, AdjustOrderAccountingTotals::class);
+        $this->app->bind(OrderPaymentLifecycle::class, ApplyOrderPaymentLifecycle::class);
+        $this->app->bind(OrderInvoiceNumber::class, AssignOrderInvoiceNumber::class);
+        $this->app->bind(OrderNotes::class, ManageOrderNotes::class);
+        $this->app->bind(OrderAdministration::class, ManageOrders::class);
+        $this->app->bind(OrderDeletion::class, DeleteOrder::class);
+        $this->app->bind(OrderFulfillment::class, OrderFulfillmentOperations::class);
+        $this->app->bind(OrderItemFulfillmentMarker::class, ManageItemFulfillmentMarker::class);
+        $this->app->bind(OrderMetadataWriter::class, MergeOrderMetadata::class);
+        $this->app->bind(OrderServiceInterface::class, OrderIntake::class);
     }
-
-    public function boot(Application $app): void {}
 }

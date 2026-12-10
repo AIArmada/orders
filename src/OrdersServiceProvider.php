@@ -8,22 +8,15 @@ use AIArmada\Docs\Contracts\DocServiceInterface;
 use AIArmada\Orders\Drivers\SpatieOrderDocumentRenderer;
 use AIArmada\Orders\Features\Outbox\EntryPoints\Commands\RelayOrderOutboxCommand;
 use AIArmada\Orders\Features\Outbox\EntryPoints\Commands\SweepOrderOutboxCommand;
-use AIArmada\Orders\Platform\ExtensionRegistry;
-use AIArmada\Orders\Platform\FeatureCatalog;
-use AIArmada\Orders\Platform\FeatureModule;
 use AIArmada\Orders\Runtime\OrderDocumentRenderer;
 use AIArmada\Orders\Support\OrderHandlerRegistrar;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Support\Facades\Gate;
-use InvalidArgumentException;
 use Spatie\LaravelPackageTools\Package;
 use Spatie\LaravelPackageTools\PackageServiceProvider;
 
 final class OrdersServiceProvider extends PackageServiceProvider
 {
-    /** @var list<FeatureModule> */
-    private array $modules = [];
-
     public function configurePackage(Package $package): void
     {
         $package
@@ -41,19 +34,10 @@ final class OrdersServiceProvider extends PackageServiceProvider
 
     public function packageRegistered(): void
     {
-        $catalog = FeatureCatalog::load(dirname(__DIR__), __NAMESPACE__);
-        $this->app->singleton(ExtensionRegistry::class, fn ($app): ExtensionRegistry => new ExtensionRegistry($app, $catalog['extensions']));
-
-        foreach (array_keys($catalog['features']) as $feature) {
-            $module = $this->app->make(__NAMESPACE__ . '\\Features\\' . $feature . '\\FeatureModule');
-
-            if (! $module instanceof FeatureModule) {
-                throw new InvalidArgumentException('Invalid orders feature module: ' . $feature);
-            }
-
-            $module->register($this->app);
-            $this->modules[] = $module;
-        }
+        $this->app->register(Features\Documents\FeatureServiceProvider::class);
+        $this->app->register(Features\Lifecycle\FeatureServiceProvider::class);
+        $this->app->register(Features\Outbox\FeatureServiceProvider::class);
+        $this->app->register(Features\Payments\FeatureServiceProvider::class);
 
         $this->app->bind(OrderDocumentRenderer::class, SpatieOrderDocumentRenderer::class);
         $this->app->singleton(OrderHandlerRegistrar::class);
@@ -64,13 +48,6 @@ final class OrdersServiceProvider extends PackageServiceProvider
     public function bootingPackage(): void
     {
         $this->registerPolicies();
-    }
-
-    public function packageBooted(): void
-    {
-        foreach ($this->modules as $module) {
-            $module->boot($this->app);
-        }
     }
 
     protected function registerPolicies(): void
