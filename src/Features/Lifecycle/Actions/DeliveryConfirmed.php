@@ -39,7 +39,7 @@ final class DeliveryConfirmed extends Transition
 
             $deliveredAt = CarbonImmutable::now();
 
-            $existingMetadata = $this->order->metadata ?? [];
+            $existingMetadata = $this->order->getAttribute('metadata') ?? [];
             if (! is_array($existingMetadata)) {
                 $existingMetadata = [];
             }

@@ -5,6 +5,8 @@
         "table:order_outbox_messages"
     ],
     "exports": [
-        "FeatureServiceProvider.php"
+        "FeatureServiceProvider.php",
+        "EntryPoints/Commands/RelayOrderOutboxCommand.php",
+        "EntryPoints/Commands/SweepOrderOutboxCommand.php"
     ]
 }

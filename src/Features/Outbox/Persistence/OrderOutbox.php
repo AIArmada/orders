@@ -143,7 +143,7 @@ final readonly class OrderOutbox implements OrderOutboxWriter
         $order = $prepared['order'];
         $owner = $prepared['owner'];
 
-        if (! $order instanceof Order || $this->isTerminal($order)) {
+        if ($this->isTerminal($order)) {
             return;
         }
 

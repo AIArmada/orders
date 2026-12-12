@@ -44,6 +44,7 @@
     "suggest": {
         "aiarmada/docs": "Optional integration",
         "aiarmada/inventory": "Optional integration",
-        "aiarmada/shipping": "Optional integration"
+        "aiarmada/shipping": "Optional integration",
+        "aiarmada/cart": "Enables order intake from a cart or cart manager."
     }
 }

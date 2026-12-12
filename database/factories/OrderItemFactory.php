@@ -16,6 +16,11 @@ class OrderItemFactory extends Factory
 {
     protected $model = OrderItem::class;
 
+    private function optionalDiscountAmount(int $unitPrice): mixed
+    {
+        return $this->faker->optional(0.2)->numberBetween(0, (int) ($unitPrice / 10));
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -23,7 +28,7 @@ class OrderItemFactory extends Factory
     {
         $quantity = $this->faker->numberBetween(1, 5);
         $unitPrice = $this->faker->numberBetween(1000, 20000);
-        $discountAmount = $this->faker->optional(0.2)->numberBetween(0, $unitPrice / 10) ?? 0;
+        $discountAmount = $this->optionalDiscountAmount($unitPrice) ?? 0;
         $subtotal = ($unitPrice * $quantity) - $discountAmount;
         $taxAmount = (int) ($subtotal * 0.06);
         $total = $subtotal + $taxAmount;

@@ -69,7 +69,7 @@ final class OrdersServiceProvider extends PackageServiceProvider
     {
         $dispatcher = $this->app->make(Dispatcher::class);
 
-        $docsEnabled = (bool) config('orders.integrations.docs.enabled', false) && interface_exists(DocServiceInterface::class);
+        $docsEnabled = (bool) config('orders.integrations.docs.enabled', false) && \interface_exists(DocServiceInterface::class);
         $confirmationEnabled = (bool) config('orders.notifications.payment_confirmation.enabled', true);
 
         if ($docsEnabled || $confirmationEnabled) {

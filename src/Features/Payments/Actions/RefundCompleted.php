@@ -36,7 +36,7 @@ final class RefundCompleted extends Transition
     {
         return $this->refund->getConnection()->transaction(function (): Order {
             $refundId = $this->refund->getKey();
-            $orderId = $this->refund->order_id;
+            $orderId = $this->refund->getAttribute('order_id');
 
             if ($orderId === null) {
                 throw new RuntimeException('The refund must belong to an order.');

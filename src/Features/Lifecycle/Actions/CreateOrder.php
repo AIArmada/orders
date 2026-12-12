@@ -514,7 +514,7 @@ final readonly class CreateOrder
 
         if ($firstName === null && isset($addressData['name'])) {
             $nameParts = explode(' ', mb_trim($addressData['name']), 2);
-            $firstName = $nameParts[0] ?? '';
+            $firstName = $nameParts[0];
             $lastName = $nameParts[1] ?? '';
         }
 

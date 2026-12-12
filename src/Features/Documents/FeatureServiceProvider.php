@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AIArmada\Orders\Features\Documents;
 
+use AIArmada\Docs\Contracts\DocServiceInterface;
 use AIArmada\Orders\Contracts\OrderDocuments;
 use AIArmada\Orders\Features\Documents\Actions\GenerateInvoice;
 use AIArmada\Orders\Features\Documents\Actions\IssueOrderDocument;
@@ -14,7 +15,10 @@ final class FeatureServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->bind(OrderDocuments::class, IssueOrderDocument::class);
+        if (\interface_exists(DocServiceInterface::class)) {
+            $this->app->bind(OrderDocuments::class, IssueOrderDocument::class);
+        }
+
         $this->app->bind(OrderInvoiceDownload::class, GenerateInvoice::class);
     }
 }

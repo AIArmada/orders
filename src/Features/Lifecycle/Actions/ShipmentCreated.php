@@ -63,7 +63,7 @@ final class ShipmentCreated extends Transition
     {
         $shippedAt = CarbonImmutable::now();
 
-        $existingMetadata = $this->order->metadata ?? [];
+        $existingMetadata = $this->order->getAttribute('metadata') ?? [];
         if (! is_array($existingMetadata)) {
             $existingMetadata = [];
         }

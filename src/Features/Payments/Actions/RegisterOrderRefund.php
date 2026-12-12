@@ -394,6 +394,7 @@ final readonly class RegisterOrderRefund implements CancellationRefundReservatio
 
     public function claimPendingSubmission(OrderRefund $refund): bool
     {
+        /** @var Order|null $order */
         $order = $refund->order;
 
         if (! $order instanceof Order) {
@@ -425,6 +426,7 @@ final readonly class RegisterOrderRefund implements CancellationRefundReservatio
 
     public function correlateProviderReference(OrderRefund $refund, ?string $providerRefundId, ?string $relatedPaymentId = null): bool
     {
+        /** @var Order|null $order */
         $order = $refund->order;
 
         if (! $order instanceof Order) {
@@ -586,6 +588,7 @@ final readonly class RegisterOrderRefund implements CancellationRefundReservatio
      */
     private function lockOrderRow(OrderRefund $refund): Order
     {
+        /** @var Order|null $order */
         $order = $refund->order;
 
         if (! $order instanceof Order) {
