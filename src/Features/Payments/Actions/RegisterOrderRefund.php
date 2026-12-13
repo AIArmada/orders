@@ -12,6 +12,7 @@ use AIArmada\Orders\Enums\PaymentStatus;
 use AIArmada\Orders\Enums\RefundStatus;
 use AIArmada\Orders\Events\OrderRefunded;
 use AIArmada\Orders\Events\OrderRefundFailed;
+use AIArmada\Orders\Events\OrderRefundRecorded;
 use AIArmada\Orders\Features\Payments\Queries\RefundAllocator;
 use AIArmada\Orders\Features\Payments\Support\RefundAllocationValidator;
 use AIArmada\Orders\Models\Order;
@@ -164,11 +165,14 @@ final readonly class RegisterOrderRefund implements CancellationRefundReservatio
         }
 
         foreach ($created as $refund) {
+            event(new OrderRefundRecorded($order, (int) $refund->amount, $reason, (string) $refund->getKey(), $now->toIso8601String()));
+
             $event = new OrderRefunded(
                 $order,
                 (int) $refund->amount,
                 $reason,
                 (string) $refund->getKey(),
+                $now->toIso8601String(),
                 $metadata,
             );
             $this->afterCommitInOwner($order, static fn () => event($event));

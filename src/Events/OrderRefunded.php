@@ -22,6 +22,7 @@ final class OrderRefunded
         public int $amount,
         public string $reason,
         public string $refundId,
+        public string $occurredAt,
         /** @var array<string, mixed> */
         public array $metadata = [],
     ) {
