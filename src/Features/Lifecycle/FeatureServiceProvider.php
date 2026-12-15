@@ -6,6 +6,7 @@ namespace AIArmada\Orders\Features\Lifecycle;
 
 use AIArmada\Orders\Contracts\OrderAccountingTotals;
 use AIArmada\Orders\Contracts\OrderAdministration;
+use AIArmada\Orders\Contracts\OrderCommissionAttributionExecutor;
 use AIArmada\Orders\Contracts\OrderFulfillment;
 use AIArmada\Orders\Contracts\OrderInvoiceNumber;
 use AIArmada\Orders\Contracts\OrderItemFulfillmentMarker;
@@ -17,6 +18,7 @@ use AIArmada\Orders\Features\Lifecycle\Actions\AdjustOrderAccountingTotals;
 use AIArmada\Orders\Features\Lifecycle\Actions\ApplyOrderPaymentLifecycle;
 use AIArmada\Orders\Features\Lifecycle\Actions\AssignOrderInvoiceNumber;
 use AIArmada\Orders\Features\Lifecycle\Actions\DeleteOrder;
+use AIArmada\Orders\Features\Lifecycle\Actions\ExecuteOrderCommissionAttribution;
 use AIArmada\Orders\Features\Lifecycle\Actions\ManageItemFulfillmentMarker;
 use AIArmada\Orders\Features\Lifecycle\Actions\ManageOrderNotes;
 use AIArmada\Orders\Features\Lifecycle\Actions\ManageOrders;
@@ -37,6 +39,7 @@ final class FeatureServiceProvider extends ServiceProvider
         $this->app->bind(OrderAdministration::class, ManageOrders::class);
         $this->app->bind(OrderDeletion::class, DeleteOrder::class);
         $this->app->bind(OrderFulfillment::class, OrderFulfillmentOperations::class);
+        $this->app->bind(OrderCommissionAttributionExecutor::class, ExecuteOrderCommissionAttribution::class);
         $this->app->bind(OrderItemFulfillmentMarker::class, ManageItemFulfillmentMarker::class);
         $this->app->bind(OrderMetadataWriter::class, MergeOrderMetadata::class);
         $this->app->bind(OrderServiceInterface::class, OrderIntake::class);

@@ -39,6 +39,7 @@ return new class extends Migration
             $table->jsonb('metadata')->nullable();
 
             $table->timestampTz('paid_at')->nullable()->index();
+            $table->timestampTz('commission_attributed_at')->nullable();
             $table->timestampTz('shipped_at')->nullable();
             $table->timestampTz('delivered_at')->nullable();
             $table->timestampTz('canceled_at')->nullable();

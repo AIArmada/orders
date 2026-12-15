@@ -466,3 +466,7 @@ This monitors:
 - Orders stuck in processing state for too long
 - Payment processing delays
 - Fulfillment bottlenecks
+
+### Local order commission execution
+
+Local commission attribution is executed through a single ordered pipeline under the canonical owner-scoped order lock. The Affiliates handler records the decision; explicitly enabled Network integration decorates the pipeline with its provisional and finalization stages. Both direct attribution event delivery and fulfillment replay honor the immutable order completion marker. A thrown stage rolls back the same-database decision and accounting writes. Registration-line attribution remains owned by its dedicated checkout step. Independent remote event arbitration is a separate acceptance requirement.

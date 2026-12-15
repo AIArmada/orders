@@ -59,6 +59,7 @@ use Spatie\ModelStates\HasStates;
  * @property string|null $internal_notes
  * @property array<string, mixed>|null $metadata
  * @property CarbonInterface|null $paid_at
+ * @property CarbonInterface|null $commission_attributed_at
  * @property CarbonInterface|null $shipped_at
  * @property CarbonInterface|null $delivered_at
  * @property CarbonInterface|null $canceled_at
@@ -428,6 +429,10 @@ class Order extends Model implements Auditable
     protected static function booted(): void
     {
         static::saving(function (Order $order): void {
+            if ($order->exists && $order->getRawOriginal('commission_attributed_at') !== null && $order->isDirty('commission_attributed_at')) {
+                throw new LogicException('The order commission attribution completion is immutable.');
+            }
+
             if (! $order->isDirty('currency')) {
                 return;
             }
@@ -472,6 +477,7 @@ class Order extends Model implements Auditable
             'pending_refunded_total' => 'integer',
             'metadata' => 'array',
             'paid_at' => 'immutable_datetime',
+            'commission_attributed_at' => 'immutable_datetime',
             'shipped_at' => 'immutable_datetime',
             'delivered_at' => 'immutable_datetime',
             'canceled_at' => 'immutable_datetime',
