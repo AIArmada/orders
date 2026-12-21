@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AIArmada\Orders\Policies\Concerns;
 
+use AIArmada\CommerceSupport\Authorization\PermissionKey;
 use AIArmada\CommerceSupport\Support\OwnerContext;
 use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
 use AIArmada\Orders\Models\Order;
@@ -11,9 +12,9 @@ use Illuminate\Foundation\Auth\User;
 
 trait HandlesOrderRelationAuthorization
 {
-    private function canAccessOrder(User $user, Order $order, string $permission): bool
+    private function canAccessOrder(User $user, Order $order, string $action): bool
     {
-        if (! $user->can($permission)) {
+        if (! $user->can(PermissionKey::forModel(Order::class, $action))) {
             return false;
         }
 
@@ -34,9 +35,9 @@ trait HandlesOrderRelationAuthorization
         return OwnerScopeConfigFactory::fromConfig('orders.owner')->includeGlobal && ! $order->hasOwner();
     }
 
-    private function canCreateForOwner(User $user, string $permission): bool
+    private function canCreateForOwner(User $user, string $action): bool
     {
-        if (! $user->can($permission)) {
+        if (! $user->can(PermissionKey::forModel(Order::class, $action))) {
             return false;
         }
 

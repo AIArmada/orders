@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AIArmada\Orders;
 
+use AIArmada\CommerceSupport\Authorization\PermissionCatalog;
 use AIArmada\Docs\Contracts\DocServiceInterface;
 use AIArmada\Orders\Drivers\SpatieOrderDocumentRenderer;
 use AIArmada\Orders\Features\Outbox\EntryPoints\Commands\RelayOrderOutboxCommand;
@@ -48,6 +49,14 @@ final class OrdersServiceProvider extends PackageServiceProvider
     public function bootingPackage(): void
     {
         $this->registerPolicies();
+    }
+
+    public function packageBooted(): void
+    {
+        if ($this->app->bound(PermissionCatalog::class)) {
+            $this->app->make(PermissionCatalog::class)
+                ->registerModelActions(Models\Order::class, ['cancel', 'refund', 'addNote']);
+        }
     }
 
     protected function registerPolicies(): void
