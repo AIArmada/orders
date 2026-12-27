@@ -8,6 +8,7 @@ use AIArmada\Addressing\Features\AddressLifecycle\Models\Address;
 use AIArmada\Addressing\Features\AddressLifecycle\Traits\HasAddresses;
 use AIArmada\CommerceSupport\Concerns\HasCommerceAudit;
 use AIArmada\CommerceSupport\Concerns\LogsCommerceActivity;
+use AIArmada\CommerceSupport\Support\LikeSearch;
 use AIArmada\CommerceSupport\Support\MoneyFormatter;
 use AIArmada\CommerceSupport\Support\OwnerContext;
 use AIArmada\CommerceSupport\Traits\FormatsMoney;
@@ -190,6 +191,50 @@ class Order extends Model implements Auditable
         $scoped = $this->baseScopeForOwner($query, $owner, $includeGlobal);
 
         return $scoped;
+    }
+
+    /**
+     * @param  Builder<static>  $query
+     * @return Builder<static>
+     */
+    public function scopeWhereCustomerNameMatches(Builder $query, string $search): Builder
+    {
+        $pattern = LikeSearch::contains($search);
+
+        return $query->whereHasMorph('customer', '*', function (Builder $customerQuery) use ($pattern): void {
+            $model = $customerQuery->getModel();
+            $columns = array_intersect(
+                ['first_name', 'last_name', 'company', 'name', 'full_name'],
+                $model->getConnection()->getSchemaBuilder()->getColumnListing($model->getTable()),
+            );
+
+            if ($columns === []) {
+                $customerQuery->whereRaw('1 = 0');
+
+                return;
+            }
+
+            $customerQuery->where(function (Builder $names) use ($columns, $pattern): void {
+                foreach ($columns as $column) {
+                    LikeSearch::orWhereLike($names, $column, $pattern);
+                }
+            });
+        });
+    }
+
+    public function customerDisplayName(): ?string
+    {
+        $customer = $this->customer;
+
+        if ($customer === null) {
+            return null;
+        }
+
+        $name = $customer->hasAttribute('full_name')
+            ? $customer->getAttribute('full_name')
+            : ($customer->getAttributes()['name'] ?? null);
+
+        return is_string($name) && $name !== '' ? $name : null;
     }
 
     /**
