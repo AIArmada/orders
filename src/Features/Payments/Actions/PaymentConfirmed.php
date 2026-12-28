@@ -72,6 +72,7 @@ final class PaymentConfirmed extends Transition
             $existingPayment = $this->order->payments()
                 ->where('gateway', $this->gateway)
                 ->where('transaction_id', $this->transactionId)
+                ->lockForUpdate()
                 ->first();
 
             if ($existingPayment !== null) {
@@ -93,7 +94,7 @@ final class PaymentConfirmed extends Transition
             $paidAt = CarbonImmutable::now();
 
             try {
-                $this->order->getConnection()->transaction(fn (): OrderPayment => $this->order->payments()->create([
+                $payment = $this->order->getConnection()->transaction(fn (): OrderPayment => $this->order->payments()->create([
                     'transaction_id' => $this->transactionId,
                     'gateway' => $this->gateway,
                     'amount' => $this->amount,
@@ -106,6 +107,7 @@ final class PaymentConfirmed extends Transition
                 $existingPayment = $this->order->payments()
                     ->where('gateway', $this->gateway)
                     ->where('transaction_id', $this->transactionId)
+                    ->lockForUpdate()
                     ->first();
 
                 if ($existingPayment === null) {
@@ -115,42 +117,7 @@ final class PaymentConfirmed extends Transition
                 return $this->handleExistingPayment($existingPayment, $originalOrder);
             }
 
-            $this->order->refresh();
-
-            $isSettlingPayment = $this->order->isFullyPaid();
-
-            if ($isSettlingPayment) {
-                app(OrderPaymentLifecycle::class)->markPaid((string) $this->order->getKey());
-                $this->order->refresh();
-            }
-
-            $this->syncOriginalOrder($originalOrder);
-
-            $outboxIds = $isSettlingPayment
-                ? [
-                    app(OrderOutboxWriter::class)->stage((string) $this->order->getKey(), OrderProcessingStarted::class, $this->transactionId, $this->gateway),
-                    app(OrderOutboxWriter::class)->stage((string) $this->order->getKey(), OrderFulfillmentRequired::class, $this->transactionId, $this->gateway),
-                ]
-                : [];
-
-            $order = $this->order;
-            $transactionId = $this->transactionId;
-            $gateway = $this->gateway;
-            $amount = $this->amount;
-
-            event(new OrderPaymentRecorded($order, $transactionId, $gateway, $amount, $paidAt->toIso8601String()));
-
-            $this->afterCommitInOwner($order, static function () use ($order, $transactionId, $gateway, $amount, $paidAt, $outboxIds, $isSettlingPayment): void {
-                event(new OrderPaid($order, $transactionId, $gateway, $amount, $paidAt->toIso8601String(), $isSettlingPayment));
-
-                if ($outboxIds === []) {
-                    return;
-                }
-
-                app(OrderOutboxWriter::class)->dispatchReplayable((string) $order->getKey(), $outboxIds, $transactionId, $gateway);
-            });
-
-            return $originalOrder;
+            return $this->finalizePayment($payment, $paidAt, $originalOrder);
         });
     }
 
@@ -167,11 +134,79 @@ final class PaymentConfirmed extends Transition
             ));
         }
 
-        if (! in_array($existingPayment->status, [PaymentStatus::Completed, PaymentStatus::Refunded], true)) {
-            throw new InvalidArgumentException('Payment identity exists but has not been completed.');
+        if (in_array($existingPayment->status, [PaymentStatus::Completed, PaymentStatus::Refunded], true)) {
+            $this->syncOriginalOrder($originalOrder);
+
+            return $originalOrder;
+        }
+
+        if (! in_array($existingPayment->status, [PaymentStatus::Pending, PaymentStatus::Failed], true)) {
+            throw new InvalidArgumentException('Payment identity exists but cannot be settled.');
+        }
+
+        if (! $this->order->status->canReceivePayment()) {
+            throw OrderNotAwaitingPayment::forPaymentState(class_basename($this->order->status));
+        }
+
+        $balanceDue = $this->order->getBalanceDue();
+
+        if ($this->amount > $balanceDue) {
+            throw new InvalidArgumentException(
+                "Payment amount cannot exceed the outstanding balance due of {$balanceDue}."
+            );
+        }
+
+        $paidAt = CarbonImmutable::now();
+        $existingPayment->status = PaymentStatus::Completed;
+        $existingPayment->paid_at = $paidAt;
+        $existingPayment->failed_at = null;
+        $existingPayment->failure_reason = null;
+
+        if ($this->metadata !== []) {
+            $existingPayment->metadata = $this->metadata;
+        }
+
+        $existingPayment->save();
+
+        return $this->finalizePayment($existingPayment, $paidAt, $originalOrder);
+    }
+
+    private function finalizePayment(OrderPayment $payment, CarbonImmutable $paidAt, Order $originalOrder): Order
+    {
+        $this->order->refresh();
+
+        $isSettlingPayment = $this->order->isFullyPaid();
+
+        if ($isSettlingPayment) {
+            app(OrderPaymentLifecycle::class)->markPaid((string) $this->order->getKey());
+            $this->order->refresh();
         }
 
         $this->syncOriginalOrder($originalOrder);
+
+        $outboxIds = $isSettlingPayment
+            ? [
+                app(OrderOutboxWriter::class)->stage((string) $this->order->getKey(), OrderProcessingStarted::class, $this->transactionId, $this->gateway),
+                app(OrderOutboxWriter::class)->stage((string) $this->order->getKey(), OrderFulfillmentRequired::class, $this->transactionId, $this->gateway),
+            ]
+            : [];
+
+        $order = $this->order;
+        $transactionId = (string) $payment->transaction_id;
+        $gateway = (string) $payment->gateway;
+        $amount = (int) $payment->amount;
+
+        event(new OrderPaymentRecorded($order, $transactionId, $gateway, $amount, $paidAt->toIso8601String()));
+
+        $this->afterCommitInOwner($order, static function () use ($order, $transactionId, $gateway, $amount, $paidAt, $outboxIds, $isSettlingPayment): void {
+            event(new OrderPaid($order, $transactionId, $gateway, $amount, $paidAt->toIso8601String(), $isSettlingPayment));
+
+            if ($outboxIds === []) {
+                return;
+            }
+
+            app(OrderOutboxWriter::class)->dispatchReplayable((string) $order->getKey(), $outboxIds, $transactionId, $gateway);
+        });
 
         return $originalOrder;
     }

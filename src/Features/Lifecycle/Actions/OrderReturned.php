@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AIArmada\Orders\Features\Lifecycle\Actions;
 
+use AIArmada\Orders\Enums\OrderItemStatus;
 use AIArmada\Orders\Events\OrderReturned as OrderReturnedEvent;
 use AIArmada\Orders\Models\Order;
 use AIArmada\Orders\States\Returned;
@@ -47,9 +48,15 @@ final class OrderReturned extends Transition
                 throw new DomainException('Use a package return authorization for each returned package unit.');
             }
 
+            $returnedAt = CarbonImmutable::now();
             $this->order->status->transitionTo(Returned::class);
-            $this->order->returned_at = CarbonImmutable::now();
+            $this->order->returned_at = $returnedAt;
             $this->order->save();
+
+            $this->order->items()->update([
+                'status' => OrderItemStatus::Returned,
+                'returned_at' => $returnedAt,
+            ]);
 
             $this->order->orderNotes()->create([
                 'user_id' => $this->returnedBy,

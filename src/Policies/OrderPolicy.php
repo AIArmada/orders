@@ -7,6 +7,9 @@ namespace AIArmada\Orders\Policies;
 use AIArmada\CommerceSupport\Policies\AuthorizesModelPermissions;
 use AIArmada\Orders\Models\Order;
 use AIArmada\Orders\Policies\Concerns\HandlesOrderRelationAuthorization;
+use AIArmada\Orders\States\Created;
+use AIArmada\Orders\States\PendingPayment;
+use AIArmada\Orders\States\Shipped;
 use Illuminate\Auth\Access\HandlesAuthorization;
 use Illuminate\Foundation\Auth\User;
 
@@ -52,6 +55,18 @@ final class OrderPolicy
 
     public function delete(User $user, Order $order): bool
     {
+        if (! $order->status->equals(Created::class) && ! $order->status->equals(PendingPayment::class)) {
+            return false;
+        }
+
+        if ($order->isPaid() || $order->getTotalPaid() > 0 || $order->isFinal()) {
+            return false;
+        }
+
+        if ($order->exists && ($order->payments()->exists() || $order->refunds()->exists())) {
+            return false;
+        }
+
         return $this->canAccessOrder($user, $order, 'delete');
     }
 
@@ -66,7 +81,7 @@ final class OrderPolicy
 
     public function refund(User $user, Order $order): bool
     {
-        if (! $order->canBeRefunded()) {
+        if (! $order->canBeRefunded() && ! $order->status instanceof Shipped) {
             return false;
         }
 

@@ -100,6 +100,7 @@ final readonly class ManageOrders implements OrderAdministration
             $tax += $shippingTax;
             $lineDiscount = $this->minorUnits($totals->line_discount ?? 0);
             $shipping = $this->minorUnits($order->shipping_total);
+            $fee = $this->minorUnits($order->fee_total);
             $discount = $this->minorUnits($order->discount_total);
 
             if ($lineDiscount > $discount) {
@@ -108,7 +109,7 @@ final readonly class ManageOrders implements OrderAdministration
 
             $grandTotal = 0;
 
-            foreach ([$subtotal, $tax, $shipping] as $amount) {
+            foreach ([$subtotal, $tax, $shipping, $fee] as $amount) {
                 $appliedDiscount = min($amount, $discount);
                 $discount -= $appliedDiscount;
                 $netAmount = $amount - $appliedDiscount;

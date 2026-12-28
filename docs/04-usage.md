@@ -41,7 +41,7 @@ $order = app(CreateOrderFromCart::class)->execute(
 );
 ```
 
-Cart lines are recorded tax-exclusive: `unit_price` is the base line price, `discount_amount` carries reductions, and `tax_amount` carries both item-level tax conditions and the line's share of cart-level tax. The order aggregate stores the same breakdown, so `subtotal - discount_total + tax_total + shipping_total` matches `grand_total` for condition-driven carts. Checkout sessions keep their frozen tax snapshot and allocate it to order lines the same way.
+Cart lines are recorded tax-exclusive: `unit_price` is the base line price, `discount_amount` carries reductions, and `tax_amount` carries both item-level tax conditions and the line's share of cart-level tax. The order aggregate stores the same breakdown, including positive cart fees and surcharges in `fee_total`, so `subtotal - discount_total + fee_total + tax_total + shipping_total` matches `grand_total` for condition-driven carts. Recalculating editable order totals preserves `fee_total`. Checkout sessions keep their frozen tax snapshot and allocate it to order lines the same way.
 
 ### Durable Intake Identity
 

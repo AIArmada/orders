@@ -48,7 +48,7 @@ final class ExecuteOrderCommissionAttribution implements OrderCommissionAttribut
                 if (! $locked instanceof Order
                     || $locked->owner_type !== $ownerType
                     || (string) $locked->owner_id !== (string) $ownerId
-                    || ! $locked->isPaid()
+                    || (! $locked->isPaid() && (int) $locked->grand_total > 0)
                     || $locked->status instanceof Canceled
                     || $locked->status instanceof Fraud
                     || $locked->status instanceof Refunded

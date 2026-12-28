@@ -42,7 +42,9 @@ trait BuildsOrderDocs
             throw new DomainException('Paid order documents require full payment settlement.');
         }
 
-        $linesSubtotalMinor = (int) $order->subtotal + max(0, (int) $order->shipping_total);
+        $linesSubtotalMinor = (int) $order->subtotal
+            + max(0, (int) $order->shipping_total)
+            + max(0, (int) $order->fee_total);
 
         return new DocData(
             docType: $docType->value,
@@ -105,6 +107,14 @@ trait BuildsOrderDocs
                 'name' => 'Shipping',
                 'quantity' => 1,
                 'unit_price_minor' => $order->shipping_total,
+            ];
+        }
+
+        if ($order->fee_total > 0) {
+            $items[] = [
+                'name' => 'Fees',
+                'quantity' => 1,
+                'unit_price_minor' => $order->fee_total,
             ];
         }
 

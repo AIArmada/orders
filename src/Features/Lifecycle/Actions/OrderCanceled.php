@@ -7,6 +7,7 @@ namespace AIArmada\Orders\Features\Lifecycle\Actions;
 use AIArmada\Orders\Contracts\CancellationRefundReservations;
 use AIArmada\Orders\Contracts\OrderOutboxWriter;
 use AIArmada\Orders\Contracts\PackageShipmentVerifier;
+use AIArmada\Orders\Enums\OrderItemStatus;
 use AIArmada\Orders\Events\OrderCanceled as OrderCanceledEvent;
 use AIArmada\Orders\Events\OrderCancelInitiated;
 use AIArmada\Orders\Models\Order;
@@ -58,11 +59,17 @@ final class OrderCanceled extends Transition
                 throw new DomainException('Cancel any unshipped package shipments before canceling the order. Shipped units must be returned.');
             }
 
+            $canceledAt = CarbonImmutable::now();
             $this->order->status->transitionTo(Canceled::class);
-            $this->order->canceled_at = CarbonImmutable::now();
+            $this->order->canceled_at = $canceledAt;
             $this->order->cancellation_reason = $this->reason;
             $this->order->held_at = null;
             $this->order->save();
+
+            $this->order->items()->update([
+                'status' => OrderItemStatus::Canceled,
+                'canceled_at' => $canceledAt,
+            ]);
 
             $this->order->orderNotes()->create([
                 'user_id' => $this->canceledBy,

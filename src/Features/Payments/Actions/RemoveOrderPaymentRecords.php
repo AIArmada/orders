@@ -20,7 +20,7 @@ final readonly class RemoveOrderPaymentRecords implements OrderPaymentRetention
             $order = Order::query()->forOwner()->lockForUpdate()->findOrFail($orderId);
             $this->assertOwnerBoundaryForMutation($order, __METHOD__);
 
-            if (! $force && ($order->isPaid() || $order->getTotalPaid() > 0 || $order->isFinal())) {
+            if (! $force && ($order->isPaid() || $order->getTotalPaid() > 0 || $order->isFinal() || ! $order->canBeModified())) {
                 throw new LogicException('Paid or final orders must be cancelled or refunded instead of deleted. Pass force=true only for an explicit administrative retention override.');
             }
 

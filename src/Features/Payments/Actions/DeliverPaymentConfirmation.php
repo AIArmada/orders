@@ -40,7 +40,7 @@ final readonly class DeliverPaymentConfirmation implements PaymentConfirmationDe
                 return;
             }
 
-            $key = OwnerCache::key($owner, 'orders-payment-confirmation-' . hash('sha256', (string) $order->getKey() . '|' . $transactionId));
+            $key = OwnerCache::key($owner, 'orders-payment-confirmation-' . hash('sha256', (string) $order->getKey() . '|' . $transactionId . '|' . $gateway));
 
             Cache::lock($key . '.lock', 60)->block(10, static function () use ($key, $recipient, $notification): void {
                 if (Cache::has($key)) {

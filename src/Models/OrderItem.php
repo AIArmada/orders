@@ -6,6 +6,7 @@ namespace AIArmada\Orders\Models;
 
 use AIArmada\CommerceSupport\Concerns\HasCommerceAudit;
 use AIArmada\CommerceSupport\Concerns\LogsCommerceActivity;
+use AIArmada\CommerceSupport\Support\MoneyFormatter;
 use AIArmada\CommerceSupport\Support\OwnerContext;
 use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
 use AIArmada\CommerceSupport\Support\OwnerWriteGuard;
@@ -119,7 +120,6 @@ class OrderItem extends Model implements Auditable
         'discount_amount' => 0,
         'tax_amount' => 0,
         'total' => 0,
-        'currency' => 'MYR',
         'status' => 'active',
     ];
 
@@ -210,12 +210,27 @@ class OrderItem extends Model implements Auditable
             if ($order->owner_type !== null && $order->owner_id !== null) {
                 $item->owner_type = $order->owner_type;
                 $item->owner_id = $order->owner_id;
+            } else {
+                $item->owner_type = null;
+                $item->owner_id = null;
+            }
+
+            $orderCurrency = MoneyFormatter::normalizeCurrency($order->currency);
+            $itemCurrency = $item->getAttribute('currency');
+
+            if ($itemCurrency === null || (is_string($itemCurrency) && mb_trim($itemCurrency) === '')) {
+                $item->currency = $orderCurrency;
 
                 return;
             }
 
-            $item->owner_type = null;
-            $item->owner_id = null;
+            $normalizedItemCurrency = MoneyFormatter::normalizeCurrency($itemCurrency);
+
+            if ($normalizedItemCurrency !== $orderCurrency) {
+                throw new InvalidArgumentException('Order item currency must match the order currency.');
+            }
+
+            $item->currency = $orderCurrency;
         });
 
         static::saving(function (OrderItem $item): void {
@@ -225,6 +240,16 @@ class OrderItem extends Model implements Auditable
         static::updating(function (OrderItem $item): void {
             if ($item->isDirty('order_id')) {
                 throw new InvalidArgumentException('order_id is immutable after creation.');
+            }
+
+            if ($item->isDirty('currency')) {
+                $order = Order::query()->withoutOwnerScope()->find($item->order_id);
+                $orderCurrency = $order instanceof Order ? MoneyFormatter::normalizeCurrency($order->currency) : null;
+                $item->currency = MoneyFormatter::normalizeCurrency($item->currency);
+
+                if ($orderCurrency !== null && $item->currency !== $orderCurrency) {
+                    throw new InvalidArgumentException('Order item currency must match the order currency.');
+                }
             }
 
             $originalComponents = $item->getOriginal('metadata')['components'] ?? null;

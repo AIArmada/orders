@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace AIArmada\Orders\Features\Lifecycle\Actions;
 
 use AIArmada\Cart\Runtime\CartManagerInterface;
+use AIArmada\CommerceSupport\Actions\ResolveOwnedModelOrFailAction;
+use AIArmada\CommerceSupport\Data\OwnerScopeConfig;
 use AIArmada\Orders\Contracts\OrderServiceInterface;
 use AIArmada\Orders\Data\OrderIntakeData;
 use AIArmada\Orders\Models\Order;
@@ -50,7 +52,21 @@ final readonly class OrderIntake implements OrderServiceInterface
             throw new InvalidArgumentException('The checkout cart or customer is unavailable.');
         }
 
-        $customer = $customerClass::query()->findOrFail($customerId);
+        $ownerConfig = method_exists($customerClass, 'ownerScopeConfig')
+            ? $customerClass::ownerScopeConfig()
+            : null;
+
+        if ($ownerConfig instanceof OwnerScopeConfig && $ownerConfig->enabled) {
+            /** @var Model $customer */
+            $customer = app(ResolveOwnedModelOrFailAction::class)->handle(
+                modelClass: $customerClass,
+                id: $customerId,
+                includeGlobal: $ownerConfig->includeGlobal,
+                message: 'The checkout customer is not accessible in the current owner scope.',
+            );
+        } else {
+            $customer = $customerClass::query()->findOrFail($customerId);
+        }
 
         return $this->snapshot($this->cartOrders->execute($cart, $customer, $billingAddress, $shippingAddress, $intakeSource, $intakeId, $sessionId));
     }

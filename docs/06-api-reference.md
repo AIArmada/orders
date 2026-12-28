@@ -35,6 +35,7 @@ The main order model.
 | `subtotal` | `int` | Subtotal in cents |
 | `discount_total` | `int` | Total discounts in cents |
 | `shipping_total` | `int` | Shipping cost in cents |
+| `fee_total` | `int` | Cart fees and surcharges in cents |
 | `tax_total` | `int` | Tax amount in cents |
 | `grand_total` | `int` | Grand total in cents |
 | `currency` | `string` | 3-letter accounting currency code (normalized; immutable after creation) |

@@ -50,6 +50,7 @@ use Spatie\ModelStates\HasStates;
  * @property int $subtotal
  * @property int $discount_total
  * @property int $shipping_total
+ * @property int $fee_total
  * @property int $tax_total
  * @property int $grand_total
  * @property int $paid_total
@@ -122,6 +123,7 @@ class Order extends Model implements Auditable
         'subtotal',
         'discount_total',
         'shipping_total',
+        'fee_total',
         'tax_total',
         'grand_total',
         'currency',
@@ -148,6 +150,7 @@ class Order extends Model implements Auditable
         'subtotal' => 0,
         'discount_total' => 0,
         'shipping_total' => 0,
+        'fee_total' => 0,
         'tax_total' => 0,
         'grand_total' => 0,
         'paid_total' => 0,
@@ -371,6 +374,11 @@ class Order extends Model implements Auditable
         return $this->formatMoney($this->shipping_total);
     }
 
+    public function getFormattedFeeTotal(): string
+    {
+        return $this->formatMoney($this->fee_total);
+    }
+
     public function getFormattedTaxTotal(): string
     {
         return $this->formatMoney($this->tax_total);
@@ -450,6 +458,7 @@ class Order extends Model implements Auditable
             'subtotal',
             'discount_total',
             'shipping_total',
+            'fee_total',
             'tax_total',
             'grand_total',
             'paid_total',
@@ -502,7 +511,7 @@ class Order extends Model implements Auditable
         });
 
         static::deleting(function (Order $order): void {
-            if (! $order->allowUnsafeDelete && ($order->isPaid() || $order->getTotalPaid() > 0 || $order->isFinal())) {
+            if (! $order->allowUnsafeDelete && ($order->isPaid() || $order->getTotalPaid() > 0 || $order->isFinal() || ! $order->canBeModified())) {
                 throw new LogicException('Paid or final orders must be cancelled or refunded instead of deleted. Pass force=true only for an explicit administrative retention override.');
             }
         });
@@ -515,6 +524,7 @@ class Order extends Model implements Auditable
             'subtotal' => 'integer',
             'discount_total' => 'integer',
             'shipping_total' => 'integer',
+            'fee_total' => 'integer',
             'tax_total' => 'integer',
             'grand_total' => 'integer',
             'paid_total' => 'integer',

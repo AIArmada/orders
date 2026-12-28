@@ -152,6 +152,12 @@ final class OrderNote extends Model
             if ($note->isDirty('order_id')) {
                 throw new InvalidArgumentException('order_id is immutable after creation.');
             }
+
+            if ($note->isDirty('user_id')) {
+                self::assertAuthorBelongsToOwner($note);
+
+                throw new InvalidArgumentException('The note author cannot be changed after creation.');
+            }
         });
     }
 

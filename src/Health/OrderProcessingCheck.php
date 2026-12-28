@@ -109,8 +109,10 @@ final class OrderProcessingCheck extends CommerceHealthCheck
             ]);
         }
 
+        $todayStart = CarbonImmutable::today();
         $todayOrders = (clone $baseQuery)
-            ->whereDate('created_at', CarbonImmutable::today())
+            ->where('created_at', '>=', $todayStart)
+            ->where('created_at', '<', $todayStart->addDay())
             ->count();
 
         return $this->success('Order processing is healthy', [

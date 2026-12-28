@@ -175,7 +175,7 @@ final readonly class CreateOrder
     {
         $totals = [];
 
-        foreach (['subtotal', 'discount_total', 'shipping_total', 'tax_total', 'grand_total'] as $key) {
+        foreach (['subtotal', 'discount_total', 'shipping_total', 'fee_total', 'tax_total', 'grand_total'] as $key) {
             $value = $this->coerceOrderInt($orderData[$key] ?? 0, "Order total {$key}");
 
             if ($value < 0) {
@@ -188,7 +188,7 @@ final readonly class CreateOrder
         $remainingDiscount = $totals['discount_total'];
         $uncovered = false;
 
-        foreach (['subtotal', 'tax_total', 'shipping_total'] as $key) {
+        foreach (['subtotal', 'tax_total', 'shipping_total', 'fee_total'] as $key) {
             if ($totals[$key] > $remainingDiscount) {
                 $uncovered = true;
 
@@ -199,7 +199,7 @@ final readonly class CreateOrder
         }
 
         if ($totals['grand_total'] === 0 && $uncovered) {
-            throw new InvalidArgumentException('Order totals are inconsistent: a zero grand_total requires discount_total to cover subtotal, tax_total, and shipping_total.');
+            throw new InvalidArgumentException('Order totals are inconsistent: a zero grand_total requires discount_total to cover subtotal, tax_total, shipping_total, and fee_total.');
         }
     }
 
@@ -322,22 +322,7 @@ final readonly class CreateOrder
     ): Order {
         $orderKey = (new Order)->getConnection()->transaction(function () use ($orderData, $items, $billingAddress, $shippingAddress, $intakeSource, $intakeId): string {
             try {
-                $order = (new Order)->getConnection()->transaction(fn (): Order => Order::create([
-                    'order_number' => $orderData['order_number'] ?? Order::generateOrderNumber(),
-                    'intake_source' => $intakeSource,
-                    'intake_id' => $intakeId,
-                    'status' => Created::class,
-                    'customer_id' => $orderData['customer_id'] ?? null,
-                    'customer_type' => $orderData['customer_type'] ?? null,
-                    'subtotal' => $orderData['subtotal'] ?? 0,
-                    'discount_total' => $orderData['discount_total'] ?? 0,
-                    'shipping_total' => $orderData['shipping_total'] ?? 0,
-                    'tax_total' => $orderData['tax_total'] ?? 0,
-                    'grand_total' => $orderData['grand_total'] ?? 0,
-                    'currency' => $orderData['currency'] ?? config('orders.currency.default', 'MYR'),
-                    'notes' => $orderData['notes'] ?? null,
-                    'metadata' => $orderData['metadata'] ?? null,
-                ]));
+                $order = (new Order)->getConnection()->transaction(fn (): Order => $this->makeOrder($orderData, $intakeSource, $intakeId));
             } catch (UniqueConstraintViolationException $e) {
                 if ($intakeSource !== null && $intakeId !== null) {
                     $existing = $this->findExistingIntake($intakeSource, $intakeId);
@@ -376,9 +361,44 @@ final readonly class CreateOrder
         return Order::query()->with(['items', 'addresses'])->findOrFail($orderKey);
     }
 
-    /**
-     * @param  array<string, mixed>  $orderData
-     */
+    /** @param array<string, mixed> $orderData */
+    private function makeOrder(array $orderData, ?string $intakeSource, ?string $intakeId): Order
+    {
+        $order = new Order([
+            'order_number' => $orderData['order_number'] ?? Order::generateOrderNumber(),
+            'intake_source' => $intakeSource,
+            'intake_id' => $intakeId,
+            'status' => Created::class,
+            'customer_id' => $orderData['customer_id'] ?? null,
+            'customer_type' => $orderData['customer_type'] ?? null,
+            'subtotal' => $orderData['subtotal'] ?? 0,
+            'discount_total' => $orderData['discount_total'] ?? 0,
+            'shipping_total' => $orderData['shipping_total'] ?? 0,
+            'fee_total' => $orderData['fee_total'] ?? 0,
+            'tax_total' => $orderData['tax_total'] ?? 0,
+            'grand_total' => $orderData['grand_total'] ?? 0,
+            'currency' => $orderData['currency'] ?? config('orders.currency.default', 'MYR'),
+            'notes' => $orderData['notes'] ?? null,
+            'metadata' => $orderData['metadata'] ?? null,
+        ]);
+
+        $ownerConfig = OwnerScopeConfigFactory::forModelClass(Order::class);
+
+        if ($ownerConfig->enabled) {
+            $owner = OwnerContext::resolveConfigured($ownerConfig);
+
+            if ($owner !== null) {
+                $order->setAttribute($ownerConfig->ownerTypeColumn, $owner->getMorphClass());
+                $order->setAttribute($ownerConfig->ownerIdColumn, $owner->getKey());
+            }
+        }
+
+        $order->save();
+
+        return $order;
+    }
+
+    /** @param array<string, mixed> $orderData */
     private function validateIntakeMatch(Order $existing, array $orderData): void
     {
         $matches = [
@@ -387,6 +407,7 @@ final readonly class CreateOrder
             $existing->subtotal === (int) ($orderData['subtotal'] ?? 0),
             $existing->discount_total === (int) ($orderData['discount_total'] ?? 0),
             $existing->shipping_total === (int) ($orderData['shipping_total'] ?? 0),
+            $existing->fee_total === (int) ($orderData['fee_total'] ?? 0),
             $existing->tax_total === (int) ($orderData['tax_total'] ?? 0),
             $existing->grand_total === (int) ($orderData['grand_total'] ?? 0),
             MoneyFormatter::normalizeCurrency($existing->currency) === $this->currency($orderData['currency'] ?? config('orders.currency.default', 'MYR')),

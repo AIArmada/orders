@@ -12,7 +12,6 @@ use AIArmada\CommerceSupport\Contracts\Buyable;
 use AIArmada\CommerceSupport\Data\OwnerScopeConfig;
 use AIArmada\CommerceSupport\Support\CompositeComponents;
 use AIArmada\CommerceSupport\Support\OwnerContext;
-use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
 use AIArmada\CommerceSupport\Support\OwnerWriteGuard;
 use AIArmada\Orders\Models\Order;
 use AIArmada\Orders\Support\CartLineSnapshot;
@@ -86,14 +85,18 @@ final readonly class CreateOrderFromCart
         $shippingTotal = $pricing->shippingTotal();
         $cartTotal = $pricing->total();
         $cartTax = $pricing->taxTotal(includeAttached: false);
+        $orderDiscount = $lineDiscount + $cartDiscount;
+        $orderTax = $lineTax + $cartTax;
+        $feeTotal = max(0, $cartTotal - ($lineSubtotal - $orderDiscount + $orderTax + $shippingTotal));
 
         $orderData = [
             'customer_id' => $customer->getKey(),
             'customer_type' => $customer->getMorphClass(),
             'subtotal' => $lineSubtotal,
-            'discount_total' => $lineDiscount + $cartDiscount,
+            'discount_total' => $orderDiscount,
             'shipping_total' => $shippingTotal,
-            'tax_total' => $lineTax + $cartTax,
+            'fee_total' => $feeTotal,
+            'tax_total' => $orderTax,
             'grand_total' => $cartTotal,
             'currency' => $cart->getMetadata('currency', config('orders.currency.default', 'MYR')),
             'metadata' => [
@@ -226,7 +229,7 @@ final readonly class CreateOrderFromCart
             $customer::class,
             $customerId,
             OwnerContext::CURRENT,
-            OwnerScopeConfigFactory::fromConfig('customers.owner')->includeGlobal,
+            $ownerScopeConfig->includeGlobal,
         );
     }
 }

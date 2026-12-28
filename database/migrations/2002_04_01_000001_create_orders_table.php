@@ -26,6 +26,7 @@ return new class extends Migration
             $table->unsignedBigInteger('subtotal')->default(0);
             $table->unsignedBigInteger('discount_total')->default(0);
             $table->unsignedBigInteger('shipping_total')->default(0);
+            $table->unsignedBigInteger('fee_total')->default(0);
             $table->unsignedBigInteger('tax_total')->default(0);
             $table->unsignedBigInteger('grand_total')->default(0);
             $table->unsignedBigInteger('paid_total')->default(0);

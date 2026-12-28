@@ -24,6 +24,7 @@ use AIArmada\Orders\Support\AssertsOrderOwnerBoundary;
 use AIArmada\Orders\Support\PackageUnit;
 use Carbon\CarbonImmutable;
 use DomainException;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 use RuntimeException;
 
@@ -326,20 +327,23 @@ final readonly class RegisterOrderRefund implements CancellationRefundReservatio
             $reservations = [];
             $payments = RefundAllocator::eligiblePayments($lockedOrder);
             $capacities = RefundAllocator::remainingByPayment($lockedOrder, $payments);
-            $allocationKeys = array_map(
-                static fn (OrderPayment $payment): string => sprintf('cancel:%s:%s', $lockedOrder->getKey(), $payment->getKey()),
-                $payments,
-            );
-            $existingKeys = $lockedOrder->refunds()->whereIn('allocation_key', $allocationKeys)->pluck('allocation_key')->flip();
+            $existingCancellationKeys = $lockedOrder->refunds()
+                ->whereIn('status', [RefundStatus::Pending->value, RefundStatus::Completed->value])
+                ->whereNotNull('allocation_key')
+                ->pluck('allocation_key')
+                ->filter(static fn (mixed $key): bool => is_string($key) && str_starts_with($key, sprintf('cancel:%s:', $lockedOrder->getKey())))
+                ->values();
 
             foreach ($payments as $payment) {
                 if ($remaining <= 0) {
                     break;
                 }
 
-                $allocationKey = sprintf('cancel:%s:%s', $lockedOrder->getKey(), $payment->getKey());
+                $baseAllocationKey = sprintf('cancel:%s:%s', $lockedOrder->getKey(), $payment->getKey());
 
-                if ($existingKeys->has($allocationKey)) {
+                if ($existingCancellationKeys->contains(
+                    static fn (string $key): bool => $key === $baseAllocationKey || str_starts_with($key, $baseAllocationKey . ':'),
+                )) {
                     continue;
                 }
 
@@ -348,6 +352,14 @@ final readonly class RegisterOrderRefund implements CancellationRefundReservatio
                 if ($amount <= 0) {
                     continue;
                 }
+
+                $hasFailedReservation = $lockedOrder->refunds()
+                    ->where('allocation_key', $baseAllocationKey)
+                    ->where('status', RefundStatus::Failed->value)
+                    ->exists();
+                $allocationKey = $hasFailedReservation
+                    ? $baseAllocationKey . ':' . (string) Str::uuid()
+                    : $baseAllocationKey;
 
                 $reservations[] = $this->reservePendingRefund(
                     order: $lockedOrder,
@@ -358,6 +370,7 @@ final readonly class RegisterOrderRefund implements CancellationRefundReservatio
                     metadata: [],
                 );
 
+                $existingCancellationKeys->push($allocationKey);
                 $remaining -= $amount;
             }
 
@@ -545,7 +558,9 @@ final readonly class RegisterOrderRefund implements CancellationRefundReservatio
     /** @param array<string, mixed> $metadata */
     private function canRefund(Order $order, array $metadata): bool
     {
-        return $order->canBeRefunded() || ($order->status instanceof Shipped && isset($metadata['package_unit']));
+        return $order->canBeRefunded()
+            || $order->status instanceof Canceled
+            || ($order->status instanceof Shipped && isset($metadata['package_unit']));
     }
 
     /** @param array<string, mixed> $metadata */

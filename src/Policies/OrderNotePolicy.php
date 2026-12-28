@@ -24,7 +24,17 @@ final class OrderNotePolicy
 
     public function view(User $user, OrderNote $note): bool
     {
-        return $this->canAccessOrder($user, $note->order, 'view');
+        $order = $this->resolvePolicyOrder($note);
+
+        if (! $order instanceof Order) {
+            if ($note->exists || $note->getKey() !== null) {
+                return false;
+            }
+
+            return $this->hasModelPermission($user, Order::class, 'view');
+        }
+
+        return $this->canAccessOrder($user, $order, 'view');
     }
 
     public function create(User $user): bool
@@ -34,11 +44,23 @@ final class OrderNotePolicy
 
     public function update(User $user, OrderNote $note): bool
     {
-        return $this->canAccessOrder($user, $note->order, 'update');
+        $order = $this->resolvePolicyOrder($note);
+
+        if (! $order instanceof Order || ! $order->canBeModified()) {
+            return false;
+        }
+
+        return $this->canAccessOrder($user, $order, 'update');
     }
 
     public function delete(User $user, OrderNote $note): bool
     {
-        return $this->canAccessOrder($user, $note->order, 'update');
+        $order = $this->resolvePolicyOrder($note);
+
+        if (! $order instanceof Order || ! $order->canBeModified()) {
+            return false;
+        }
+
+        return $this->canAccessOrder($user, $order, 'update');
     }
 }

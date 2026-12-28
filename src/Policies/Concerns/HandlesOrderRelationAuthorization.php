@@ -8,6 +8,7 @@ use AIArmada\CommerceSupport\Authorization\PermissionKey;
 use AIArmada\CommerceSupport\Support\OwnerContext;
 use AIArmada\CommerceSupport\Support\OwnerScopeConfigFactory;
 use AIArmada\Orders\Models\Order;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Auth\User;
 
 trait HandlesOrderRelationAuthorization
@@ -32,7 +33,26 @@ trait HandlesOrderRelationAuthorization
             return true;
         }
 
-        return OwnerScopeConfigFactory::fromConfig('orders.owner')->includeGlobal && ! $order->hasOwner();
+        return $action === 'view'
+            && OwnerScopeConfigFactory::fromConfig('orders.owner')->includeGlobal
+            && ! $order->hasOwner();
+    }
+
+    private function resolvePolicyOrder(Model $model): ?Order
+    {
+        if ($model->relationLoaded('order')) {
+            $order = $model->getRelation('order');
+
+            if ($order instanceof Order) {
+                return $order;
+            }
+        }
+
+        $orderId = $model->getAttribute('order_id');
+
+        return is_string($orderId) || is_int($orderId)
+            ? Order::query()->withoutOwnerScope()->find($orderId)
+            : null;
     }
 
     private function canCreateForOwner(User $user, string $action): bool
